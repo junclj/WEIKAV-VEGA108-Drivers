@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tkinter import ttk, colorchooser, filedialog, messagebox, simpledialog
 from PIL import Image, ImageOps, ImageTk
+from vega_logo import ICON, logo
 from vega_device import Keyboard, macro_bytes, require
 
 HERE=Path(__file__).resolve().parent
@@ -30,7 +31,10 @@ def label(k):
 class Studio(WindowsFeatures,Editor):
     def __init__(self,root,home=HOME):
         self.root,self.home=root,home
-        root.title("VEGA Studio 2.0   /   WEIKAV VEGA108")
+        root.iconbitmap(default=str(ICON))
+        root.iconbitmap(str(ICON))
+        self.brand_icon=ImageTk.PhotoImage(logo(32),master=root)
+        root.title("VEGA Studio 2.1   /   WEIKAV VEGA108")
         root.configure(bg=BG)
         root.geometry(f"{min(1320,root.winfo_screenwidth()-40)}x{min(860,root.winfo_screenheight()-85)}")
         root.minsize(960,645)
