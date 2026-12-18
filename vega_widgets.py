@@ -98,7 +98,7 @@ def sidebar_menu(app,pages):
     sidebar=app.sidebar
     clear(sidebar)
     online=bool(app.device.port)
-    label(sidebar,"▼  VEGA108",ACC,16,True).pack(anchor="w",padx=16,pady=(28,3))
+    label(sidebar,"  VEGA108",ACC,15,True,image=app.brand_icon,compound="left").pack(anchor="w",padx=14,pady=(24,3))
     label(sidebar,"KEYBOARD STUDIO",SUB,9).pack(anchor="w",padx=18)
     tk.Frame(sidebar,bg=TILE,height=1).pack(fill="x",padx=16,pady=20)
     label(sidebar,"CUSTOMIZE",SUB,9).pack(anchor="w",padx=18,pady=(0,10))

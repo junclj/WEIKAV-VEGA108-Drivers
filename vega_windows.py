@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from queue import SimpleQueue
 from threading import Thread
-from PIL import Image, ImageDraw
+from vega_logo import logo
 from vega_widgets import *
 from vega_device import Keyboard, PRODUCTS, candidates
 
@@ -162,8 +162,7 @@ class WindowsFeatures:
             self.finish_recording()
         if not self.tray:
             import pystray
-            image=Image.new("RGBA",(64,64),BG)
-            ImageDraw.Draw(image).polygon([(5,12),(22,12),(32,36),(42,12),(59,12),(39,54),(25,54)],fill=ACC)
+            image=logo(64)
             menu=pystray.Menu(pystray.MenuItem("Open VEGA Studio",lambda:self.tray_queue.put("open"),default=True),
                 pystray.MenuItem(lambda item:self.lock_caption(),None,enabled=False),
                 pystray.MenuItem("Exit",lambda:self.tray_queue.put("exit")))

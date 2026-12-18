@@ -5,7 +5,7 @@ a = Analysis(
     ['vega_studio.py'],
     pathex=[],
     binaries=[],
-    datas=[('VEGA108-2.4G.json', '.'), ('VEGA108-USB.json', '.')],
+    datas=[('assets/vega.ico', 'assets'), ('VEGA108-2.4G.json', '.'), ('VEGA108-USB.json', '.')],
     hiddenimports=['pystray._win32'],
     hookspath=[],
     hooksconfig={},
@@ -35,5 +35,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['build/vega.ico'],
+    icon=['assets/vega.ico'],
 )
