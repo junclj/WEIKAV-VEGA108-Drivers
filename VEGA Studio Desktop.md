@@ -1,0 +1,41 @@
+# VEGA Studio for Windows
+
+Double-click **VEGA Studio.exe**. Python and the two VEGA108 definitions are bundled. The app starts offline. Close other keyboard drivers, wake the keyboard, select **2.4G** or **USB** and click **Connect keyboard**.
+
+## Working with the keyboard
+
+- **Key mapping** reads both layers on connection. Select Standard or Fn, click a source key, then choose its new action. Clear edit removes a pending change. Reset → Factory key restores a single key when applied. Review the confirmation before writing. Undo last write works once per layer during the same connection.
+- **Lighting** and **Settings** initially show local preferences. Click Read lighting or Read settings before changing values to preserve other choices. The lighting preview displays color only. Choose the color checkbox to override the device color mode.
+- **Advanced keys** stages SOCD pairs, tap/hold, toggle or shortcut assignments on the standard layer. SOCD modes use firmware numbers.
+- **Macros** uses slots 0–99. Slot 0 is M1 in Key mapping. Select Read device macros first. Reading replaces unsaved slot drafts, so save any draft you want to keep locally. Pick a slot, record keystrokes or type one action per line. Stop recording before saving. Validate checks syntax and byte size. Save macro rewrites the device table and data, checks other slots for changes and verifies the result. Keep the keyboard powered. Bind slot stages a key assignment for Apply layer.
+- **Clock & status** shows Windows local time and lock indicators offline. Connect the keyboard and click Sync time to LCD. The display uses local time and date. An acknowledgement confirms that the keyboard responded, not that the LCD was visually checked. USB connection sync is on by default. Hourly sync is optional. Turn on lock notifications for two-second popups.
+- **Settings** offers automatic switching with USB priority, Windows sign-in startup, starting minimized, and closing to the tray. All four start disabled. Disconnect pauses automatic switching until you re-enable it or connect manually. Click the tray icon to reopen or right-click to exit. Keep the EXE in place after enabling Windows startup.
+- **Key test** works offline. Windows and keyboard firmware can intercept some keys. Windows may report numpad and navigation keys identically.
+- **Display** in USB mode crops an image to 150 × 128 pixels. Use the official driver for screen uploads, polling rate changes and music sync.
+
+Local files are stored under %LOCALAPPDATA%\VEGA Studio. Export profile includes pending edits, preferences and saved macros, excluding the full device memory. Import replaces the current local profile. Macro bindings refer to slot numbers on the keyboard.
+
+This is an independent utility. Reading was tested on a VEGA108 2.4G receiver. Macro writes, clock commands and wired mode were tested with simulated hardware. If verification fails, reconnect and read the device before attempting another write.
+
+## Action script
+
+    TEXT "Hello from VEGA108!"
+    TAP KC_ENT
+    DOWN KC_LCTL
+    TAP KC_C
+    UP KC_LCTL
+    DELAY 250
+
+TEXT uses US keyboard characters and JSON string quoting. DELAY replaces the preceding event's pause in milliseconds (1–60000). Release every held key. Up to 120 events are supported per script. Raw hex includes the four-byte device macro header. Only validated keyboard events can be saved from hex. Unrecognized device blocks are preserved when editing other slots. Capacity is the data budget used by the driver, excluding the 400-byte index.
+
+## Source
+
+On Windows with Python 3.12, install Pillow, hidapi and pystray. Run python vega_studio.py from the project folder. Run python test_vega.py --gui for the simulated transport and Tkinter checks. Install PyInstaller and run python build_vega.py with the app closed to rebuild the executable. Keep both original JSON files alongside the Python source.
+
+## Version 1.4
+
+Manual launches show the window, even when tray startup is enabled. A second launch restores the running window. Windows sign-in uses the --startup flag. If upgrading an older login entry, turn Start with Windows off and on once in the unnumbered VEGA Studio.exe to refresh that flag. Close to tray is independent.
+
+Advanced keys lists current and pending assignments, counts physical keys toward 40, and includes an input test after applying. In Macros, Action list edits keyboard events, including the delay after each event. Minimum uses 1 ms. Fixed prompts for a delay. Import and Export use Studio text scripts. Use Load copy and Save locally for a duplicate.
+
+In Settings, Read settings before editing the 1–30 minute light timeout. Apply device settings writes locks, key delay and the selected timer. Use the official driver for polling rate, firmware updates and factory reset.

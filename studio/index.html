@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VEGA Studio · 108</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e9eaf2;background:#101115;font:14px "Segoe UI",sans-serif;--lime:#c4f879;--muted:#a4a7b3}
+main,header,nav{width:min(94%,1390px);margin:auto}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:25px 0}b{font-weight:600}.logo{font-size:20px;font-weight:700;letter-spacing:-.6px}.logo i{display:inline-block;background:var(--lime);width:32px;height:24px;clip-path:polygon(0 0,32% 0,50% 49%,68% 0,100% 0,62% 100%,38% 100%);vertical-align:middle;margin-right:10px}
+.end{margin-left:auto}button,input,select,.file{background:#272930;color:inherit;border:1px solid #393b44;padding:10px 15px;border-radius:8px;font:inherit}button,select,.file{cursor:pointer}button:hover,.file:hover{border-color:var(--lime);color:white}button:disabled{opacity:.4;cursor:default}button.primary,.active{color:#151918;background:var(--lime);border-color:transparent;font-weight:600}input[type=range]{accent-color:var(--lime);vertical-align:middle}input[type=color]{height:40px;padding:3px;width:60px}
+nav{border-bottom:1px solid #303138;gap:24px}nav button{border:0;border-bottom:2px solid transparent;background:none;border-radius:0;padding:14px 0;color:var(--muted)}nav .active{color:var(--lime);background:none;border-bottom-color:currentColor}
+h1{font-size:26px;letter-spacing:-.7px;margin:0}h2{font-size:17px;margin:0 0 12px}p,small,#status,.note{color:var(--muted);line-height:1.6}small{font-size:12px}#status:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}#status.live,a{color:var(--lime)}.bar{margin:24px 0 16px}.panel{background:#191b21;border:1px solid #2b2d34;border-radius:16px;padding:22px;margin-bottom:16px}.scroll{overflow:auto;background:radial-gradient(ellipse at top,#25282f,#191b21);padding:2.4%}
+#board{position:relative;min-width:790px;aspect-ratio:23/6.6;container-type:inline-size}
+.key{position:absolute;border:1px solid #484b56;border-bottom:3px solid #212229;background:#363943;box-shadow:0 2px 2px #0008;border-radius:.48cqw;padding:0;font-size:1cqw;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dim{background:#292c34}.mapped{color:var(--lime);border-top-color:currentColor}.selected,.down{background:var(--lime)!important;color:#121613!important;border-color:#94b95f!important}.key:hover{outline:1px solid var(--lime)}.split{display:grid;grid-template-columns:240px 1fr;gap:22px}.side{border-right:1px solid #353740;padding-right:18px}.big{font-size:29px;margin:6px 0;overflow-wrap:anywhere}.choices{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}.choices button{min-width:45px;padding:9px}.stack{display:grid;gap:14px}#message{color:#f4cd8a;white-space:pre-wrap;overflow-wrap:anywhere}footer{padding:4px 0 32px}canvas{background:#08090a;border-radius:8px}input{max-width:100%}@media(max-width:800px){.split{grid-template-columns:1fr}.side{border:none}nav{gap:12px}}
+</style>
+<header><div class="logo"><i></i>VEGA <span style="font-weight:400">Studio</span></div><span class="note">/ &nbsp; WEIKAV 108</span><span class="end" id="status">Offline</span><select id="mode" aria-label="Connection"><option>2.4G</option><option>USB</option></select><button class="primary" id="connect">Connect keyboard</button></header>
+<nav id="tabs"></nav>
+<main><div class="row bar"><h1 id="title"></h1><div class="end row" id="actions"></div></div>
+<p id="message" role="status"></p>
+<section class="panel scroll"><div id="board"></div></section>
+<section class="panel" id="editor"></section>
+<footer class="row"><small id="hint"></small><a class="end" href="https://weikav.driveall.cn/custom-keys" target="_blank" rel="noopener">Official driver ↗</a></footer></main>
+<script>
+/*DATA*/
+/*APP*/
+</script></html>
