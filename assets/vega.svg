@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="512" height="512">
+<title>VEGA Studio</title>
+<rect x="4" y="4" width="248" height="248" rx="57" fill="#10151B"/>
+<rect x="10" y="10" width="236" height="236" rx="51" fill="#46533E"/>
+<rect x="10" y="10" width="236" height="222" rx="51" fill="#59616B"/>
+<rect x="14" y="14" width="228" height="214" rx="47" fill="#192028"/>
+<polygon points="34,62 85,62 128,154 171,62 222,62 153,201 103,201" fill="#BAF57B"/>
+<polygon points="128,32 137,59 161,69 137,79 128,106 119,79 95,69 119,59" fill="#F3FFE6"/>
+</svg>
