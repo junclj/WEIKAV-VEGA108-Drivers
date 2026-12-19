@@ -1,5 +1,6 @@
 import calendar
 import ctypes
+from ctypes import wintypes
 import json
 import subprocess
 import sys
@@ -15,6 +16,30 @@ from vega_device import Keyboard, PRODUCTS, candidates
 
 RUN=r"Software\Microsoft\Windows\CurrentVersion\Run"
 LOCKS={"Num Lock":144,"Caps Lock":20,"Scroll Lock":145}
+
+class MonitorInfo(ctypes.Structure):
+    _fields_=[("size",wintypes.DWORD),("bounds",wintypes.RECT),
+              ("work",wintypes.RECT),("flags",wintypes.DWORD)]
+
+def visible_geometry(rect):
+    x,y,w,h=rect
+    user=ctypes.windll.user32
+    user.MonitorFromRect.restype=ctypes.c_void_p
+    area=wintypes.RECT(x,y,x+w,y+h)
+    monitor=user.MonitorFromRect(ctypes.byref(area),2)  # nearest attached monitor
+    info=MonitorInfo(ctypes.sizeof(MonitorInfo))
+    if not user.GetMonitorInfoW(ctypes.c_void_p(monitor),ctypes.byref(info)):
+        return None
+    work=info.work
+    # Tk dimensions exclude the title bar and resize borders.
+    border=user.GetSystemMetrics(92)
+    dx=2*(user.GetSystemMetrics(32)+border)
+    dy=2*(user.GetSystemMetrics(33)+border)+user.GetSystemMetrics(4)
+    w=max(960,min(w,work.right-work.left-dx))
+    h=max(645,min(h,work.bottom-work.top-dy))
+    x=max(work.left,min(x,work.right-w-dx))
+    y=max(work.top,min(y,work.bottom-h-dy))
+    return f"{w}x{h}+{x}+{y}"
 
 def first_instance():
     # An auto-reset event lets a second launch restore the tray window.
@@ -59,6 +84,20 @@ def enabled_at_login():
 class WindowsFeatures:
     def init_windows(self):
         self.pref_file=self.home/"preferences.json"
+        self.window_file=self.home/"window.json"
+        self.normal_rect=None
+        self.maximized=False
+        self.last_page=None
+        try:
+            saved=json.loads(self.window_file.read_text("utf8"))
+            rect=saved.get("rect")
+            if isinstance(rect,list) and len(rect)==4 and all(type(i) is int and abs(i)<100000 for i in rect):
+                if rect[2]>=960 and rect[3]>=645:
+                    self.normal_rect=rect
+            self.maximized=saved.get("maximized") is True
+            self.last_page=saved.get("page")
+        except (OSError,ValueError,AttributeError):
+            pass
         self.prefs=dict(auto=True,minimized=False,tray=False,notify=True,hourly=False,usb=True,login_sync=True)
         self.prefs.update({key:True for key in LOCKS})
         self.prefs["transparency"]=0
@@ -94,12 +133,50 @@ class WindowsFeatures:
         self.target=49
         self.bind_layer=0
 
+    def track_window(self,event=None):
+        if event and event.widget!=self.root:
+            return
+        state=self.root.state()
+        if state=="zoomed":
+            self.maximized=True
+        elif state=="normal" and self.root.winfo_ismapped():
+            w,h=self.root.winfo_width(),self.root.winfo_height()
+            if w>=960 and h>=645:
+                self.normal_rect=[self.root.winfo_x(),self.root.winfo_y(),w,h]
+                self.maximized=False
+
+    def save_window(self):
+        self.track_window()
+        try:
+            self.home.mkdir(parents=True,exist_ok=True)
+            tmp=self.window_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(dict(rect=self.normal_rect,maximized=self.maximized,page=self.page)),"utf8")
+            tmp.replace(self.window_file)
+        except OSError:
+            self.note("Could not save the window position.")
+
+    def restore_window(self):
+        zoom=self.maximized
+        if self.normal_rect:
+            geometry=visible_geometry(self.normal_rect)
+            if geometry:
+                self.root.geometry(geometry)
+        self.root.deiconify()
+        if zoom:
+            self.root.update_idletasks()
+            self.root.state("zoomed")
+
     def start_windows(self):
-        self.root.after(150,self.tick)
+        self.tick_timer=self.root.after(150,self.tick)
         if self.prefs["minimized"] and "--startup" in sys.argv:
             self.hide()
+        elif self.show_on_launch:
+            self.restore_window()
+        self.root.bind("<Configure>",self.track_window,add="+")
 
     def stop_windows(self):
+        self.save_window()
+        self.root.after_cancel(self.tick_timer)
         self.stopping=True
         if self.tray:
             self.tray.stop()
@@ -158,6 +235,7 @@ class WindowsFeatures:
             self.close()
 
     def hide(self):
+        self.save_window()
         if self.recording:
             self.finish_recording()
         if not self.tray:
@@ -337,14 +415,18 @@ class WindowsFeatures:
                     device.read_info()
                     return name,None
                 except (OSError,ValueError):
-                    pass
+                    # Do not open another handle alongside a failed receiver.
+                    # Still allow the other connection mode to take over.
+                    continue
             d=Keyboard()
             try:
                 cfg=json.loads(Path(__file__).with_name("VEGA108-"+name+".json").read_text("utf8"))
                 d.open(cfg,timeout=0.7)
                 return name,d
-            except (OSError,ValueError):
+            except (OSError,ValueError) as exc:
                 d.close()
+                if name=="2.4G" and not active and isinstance(exc,OSError):
+                    raise
         return None,None
 
     def cancel_probe(self):
@@ -366,7 +448,9 @@ class WindowsFeatures:
                 self.dispose_probe(future)
                 return
             if future.exception():
-                self.note("Device scan failed. Retrying later.")
+                error=future.exception()
+                self.note(str(error) if isinstance(error,OSError) else "Device scan failed. Retrying later.")
+                self.next_scan=now+3
                 return
             name,d=future.result()
             if name:
@@ -380,16 +464,17 @@ class WindowsFeatures:
                     self.load(name)
                 self.device=d
                 self.note(self.connected("Connected via "+name))
-                self.render("Clock & status" if page=="Display" and name!="USB" else page)
+                self.render(page)
             elif not name and self.device.port:
                 self.misses+=1
-                if self.misses<2:
+                if self.misses<2 and self.mode!="2.4G":
                     self.next_scan=now+0.4
                     return
                 self.device.close()
                 self.slots=None
                 self.render()
                 self.note("Waiting for VEGA108.")
+                self.next_scan=now+0.4
         if scan and not self.paused and not self.background and now>=self.next_scan:
             self.next_scan=now+1.5
             self.background=self.pool.submit(self.probe,self.mode if self.device.port else None,
@@ -398,7 +483,7 @@ class WindowsFeatures:
     def tick(self):
         if self.stopping:
             return
-        self.root.after(250,self.tick)
+        self.tick_timer=self.root.after(250,self.tick)
         if wake and ctypes.windll.kernel32.WaitForSingleObject(wake,0)==0:
             self.tray_queue.put("open")
         while not self.tray_queue.empty():
@@ -411,7 +496,10 @@ class WindowsFeatures:
                 return
             if action=="ended":
                 self.tray=None
-            self.root.deiconify()
+            if self.root.state()=="withdrawn":
+                self.restore_window()
+            else:
+                self.root.deiconify()
             self.root.lift()
             self.root.focus_force()
         states={k:bool(ctypes.windll.user32.GetKeyState(v)&1) for k,v in LOCKS.items()}

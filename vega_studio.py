@@ -4,12 +4,14 @@ import os
 import sys
 import time
 import tkinter as tk
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, Future
+from threading import Thread
 from pathlib import Path
 from tkinter import ttk, colorchooser, filedialog, messagebox, simpledialog
-from PIL import Image, ImageOps, ImageTk
+from PIL import ImageTk
+from vega_lcd import lcd_page
 from vega_logo import ICON, logo
-from vega_device import Keyboard, macro_bytes, require
+from vega_device import Keyboard, macro_bytes, require, RATE_CODES
 
 HERE=Path(__file__).resolve().parent
 HOME=Path(os.getenv("LOCALAPPDATA",Path.home()))/"VEGA Studio"
@@ -17,13 +19,35 @@ from vega_widgets import *
 from vega_windows import WindowsFeatures, first_instance
 from vega_editor import Editor
 from vega_lighting import lighting_page
-PAGES=["Key mapping","Lighting","Macros","Advanced keys","Display","Clock & status","Settings","Lock notifications","Key test"]
+from vega_manual import manual_page
+from vega_updates import check_firmware, version
+PAGES=["Key mapping","Macros","Lighting","Advanced keys","Clock & status","LCD Display","Lock notifications","Key test","User Manual","Settings"]
 EFFECTS=dict(enumerate(["Off","Static","Reactive","Fade out","Starlight","Snow","Blossom","Breathing",
     "Spectrum","Fountain","Cross","Wave","Spiral","Burst","Double wave","Ripple","Stream","Peaks",
     "Rain","Shuttle"]))
 EFFECTS.update({23:"Rainbow wheel",24:"Converge",25:"Neon"})
 WIDTH={92:2,32:1.5,60:1.5,48:1.75,76:2.25,64:2.25,75:2.75,83:6.25,93:2,
        **dict.fromkeys([80,81,82,84,85,86,87],1.25)}
+# Standard-layer CB format: type, modifier, optional second modifier, HID key.
+SHORTCUTS={
+    (7,227,0,8):("File Explorer","Win + E"),
+    (7,227,0,7):("Show desktop","Win + D"),
+    (7,227,0,21):("Run","Win + R"),
+    (7,227,0,12):("Settings","Win + I"),
+    (7,227,0,15):("Lock PC","Win + L"),
+    (7,227,0,43):("Task view","Win + Tab"),
+    (7,227,0,25):("Clipboard history","Win + V"),
+    (7,227,225,22):("Screen snip","Win + Shift + S"),
+    (7,226,0,43):("Switch apps","Alt + Tab"),
+    (7,226,0,61):("Close window","Alt + F4"),
+    (7,224,225,41):("Task Manager","Ctrl + Shift + Esc"),
+    (7,227,0,19):("Project display","Win + P"),
+    (7,224,0,6):("Copy","Ctrl + C"),
+    (7,224,0,25):("Paste","Ctrl + V"),
+    (7,224,0,27):("Cut","Ctrl + X"),
+    (7,224,0,29):("Undo","Ctrl + Z"),
+}
+
 def label(k):
     return {13:"Vol +",14:"Vol −",15:"Mute",96:"Calc",27:"-",86:"Menu",83:"Space",29:"Num",
             95:"Enter"}.get(k["value"],k["name"].removeprefix("Num ").split()[0])
@@ -31,6 +55,8 @@ def label(k):
 class Studio(WindowsFeatures,Editor):
     def __init__(self,root,home=HOME):
         self.root,self.home=root,home
+        self.show_on_launch=root.state()!="withdrawn"
+        root.withdraw()
         root.iconbitmap(default=str(ICON))
         root.iconbitmap(str(ICON))
         self.brand_icon=ImageTk.PhotoImage(logo(32),master=root)
@@ -51,7 +77,7 @@ class Studio(WindowsFeatures,Editor):
         self.busy=False
         self.recording=False
         self.art=None
-        self.group="Letters"
+        self.group="Shortcuts"
         self.sidebar=tk.Frame(root,bg=PANEL,width=182)
         self.sidebar.pack(side="left",fill="y")
         self.sidebar.pack_propagate(False)
@@ -85,6 +111,8 @@ class Studio(WindowsFeatures,Editor):
         root.report_callback_exception=lambda t,v,tb:messagebox.showerror("VEGA Studio",str(v))
         self.init_windows()
         self.load("2.4G")
+        if self.last_page in PAGES and self.last_page!=self.page:
+            self.render(self.last_page)
         self.start_windows()
 
     def load(self,mode):
@@ -103,11 +131,14 @@ class Studio(WindowsFeatures,Editor):
                    "Function" if 58<=n<=82 else "Numpad" if 83<=n<=99 else "Controls")
             self.groups.setdefault(group,{})[name]=(2,0,n,0)
         self.groups["Media"]={s:(3,n%256,n//256,0) for n,s in [(233,"Vol +"),(234,"Vol −"),(226,"Mute"),
-            (205,"Play / Pause"),(181,"Next"),(182,"Previous"),(183,"Stop"),(402,"Calc"),(394,"Mail")]}
+            (205,"Play / Pause"),(181,"Next"),(182,"Previous"),(183,"Stop"),(402,"Calc"),(394,"Mail"),
+            (404,"This PC")]}
         self.groups["Mouse"]={s:(1,p,n,0) for s,p,n in [("Left click",1,1),("Right click",1,2),
             ("Middle",1,4),("Back",1,8),("Forward",1,16),("Scroll up",3,1),("Scroll down",3,255)]}
         self.groups["Reset"]={"Factory key":(0,0,0,0)}
         self.lookup={v:k for group in self.groups.values() for k,v in group.items()}
+        # Keep CB presets out of lookup so they pass the normal advanced-key validation.
+        self.groups={"Shortcuts":{title:v for v,(title,_) in SHORTCUTS.items()},**self.groups}
         self.layer=self.selected=0
         self.page=PAGES[0]
         self.tested,self.down=set(),set()
@@ -125,7 +156,7 @@ class Studio(WindowsFeatures,Editor):
     def switch_mode(self,mode):
         page=self.page
         self.load(mode)
-        self.render("Clock & status" if page=="Display" and mode!="USB" else page)
+        self.render(page)
 
     def read_profile(self,path):
         require(path.stat().st_size<1500000)
@@ -198,6 +229,8 @@ class Studio(WindowsFeatures,Editor):
                 if not isinstance(e,ValueError) or "timed out" in str(e):
                     self.device.close()
                     self.slots=None
+                    self.next_scan=time.monotonic()+0.5
+                    self.next_wireless_check=0
                 self.note(str(e))
                 if not quiet:
                     messagebox.showerror("Keyboard communication",str(e))
@@ -249,12 +282,13 @@ class Studio(WindowsFeatures,Editor):
                 btn(buttons,"Connect keyboard",self.connect,True)
             self.actions=tk.Frame(self.header,bg=BG)
             self.actions.pack(side="right")
-            if self.page in ("Key mapping","Advanced keys","Key test","Display"):
+            if self.page in ("Key mapping","Advanced keys","Key test"):
                 self.board.pack(before=self.area,fill="x",padx=18,pady=7)
                 self.draw()
         views={"Key mapping":self.mapping,"Lighting":self.lighting,"Macros":self.macro,
-               "Advanced keys":self.advanced,"Display":self.display,"Clock & status":self.clock_page,
-               "Settings":self.options,"Lock notifications":self.notification_panel,"Key test":self.test}
+               "Advanced keys":self.advanced,"LCD Display":lambda:lcd_page(self),"Clock & status":self.clock_page,
+               "Settings":self.options,"Lock notifications":self.notification_panel,"Key test":self.test,
+               "User Manual":lambda:manual_page(self)}
         views[self.page]()
         if not lighting and self.actions.winfo_children():
             before=self.board if self.board.winfo_manager() else self.area
@@ -350,6 +384,8 @@ class Studio(WindowsFeatures,Editor):
     def describe(self,v):
         if v is None:
             return "Default"
+        if v in SHORTCUTS:
+            return SHORTCUTS[v][1].replace(" ","")
         t,a,b,c=v
         return self.lookup.get(v,{6:f"M{a+1}",7:"CB",9:"MT",10:"TGL",11:"SOCD",13:"Fn"}.get(t,"Custom"))
 
@@ -424,6 +460,24 @@ class Studio(WindowsFeatures,Editor):
         if locked:
             text(line(self.panel),"Reserved key on this layer.",SUB)
             return
+        if self.group=="Shortcuts":
+            if self.layer:
+                text(line(self.panel),"Switch to Standard for shortcuts. For This PC, select Media on this layer.",SUB)
+                return
+            grid=line(self.panel)
+            grid.columnconfigure((0,1,2,3),weight=1,uniform="shortcut")
+            current=self.assignment(self.selected)
+            for index,(v,(title,chord)) in enumerate(SHORTCUTS.items()):
+                active=current==v
+                tk.Button(grid,text=title+"\n"+chord,command=lambda v=v:self.stage({self.selected:v},self.layer),
+                    font=("Segoe UI",10),bg=ACC if active else TILE,fg=BG if active else FG,
+                    activebackground=ACC,activeforeground=BG,relief="flat",bd=0,pady=5,cursor="hand2"
+                    ).grid(row=index//4,column=index%4,sticky="ew",padx=3,pady=3)
+            row=line(self.panel)
+            pc=self.groups["Media"]["This PC"]
+            btn(row,"This PC",lambda:self.stage({self.selected:pc},self.layer),current==pc)
+            text(row,"Win + E opens your default Explorer location. This PC uses the dedicated media key.",SUB,9)
+            return
         for index,(s,v) in enumerate(self.groups[self.group].items()):
             if index%13==0:
                 row=line(self.panel)
@@ -432,6 +486,9 @@ class Studio(WindowsFeatures,Editor):
     def detail(self,v):
         if v is None:
             return "Default"
+        if v in SHORTCUTS:
+            title,chord=SHORTCUTS[v]
+            return f"{title} ({chord})"
         t,a,b,c=v
         name=lambda x:self.codes.get(x,"?")
         return {7:" + ".join(name(n) for n in (a,b,c) if n),9:f"Tap {name(a)} / Hold {name(b)} · {c*10} ms",
@@ -486,11 +543,53 @@ class Studio(WindowsFeatures,Editor):
     def lighting(self):
         lighting_page(self,EFFECTS)
 
+    def firmware_panel(self):
+        device=self.device
+        mode=self.mode
+        row=line(self.panel)
+        text(row,"Firmware",FG,13,True)
+        fw=version(device.info) if device.port else None
+        text(row,f"VEGA108 {mode}   ·   v{fw}" if fw else "Connect to read firmware",SUB)
+        status=text(line(self.panel),"Check WEIKAV for keyboard firmware. Installation uses the official driver.",
+                    SUB,wraplength=690,justify="left")
+
+        def refresh():
+            if not status.winfo_exists() or device is not self.device:
+                return
+            task=device.update_status
+            if task is None:
+                return
+            if not task.done():
+                check.configure(state="disabled")
+                status.configure(text="Checking WEIKAV for firmware updates…")
+                status.after(150,refresh)
+                return
+            check.configure(state="normal")
+            status.configure(text=task.result())
+
+        def start():
+            if not device.port or device is not self.device:
+                return
+            name,info=device.product_name,bytes(device.info)
+            task=Future()
+            device.update_status=task
+            def query():
+                try:
+                    task.set_result(check_firmware(mode,name,info))
+                except Exception:
+                    task.set_result("Update check failed. Try again or open the official driver.")
+            # Leave the HID worker free for automatic switching during network I/O.
+            Thread(target=query,daemon=True).start()
+            refresh()
+        check=btn(row,"Check for updates",start,bool(fw),bool(fw))
+        btn(row,"Official driver",lambda:os.startfile("https://weikav.driveall.cn/custom-keys"))
+        refresh()
+
     def options(self):
         self.startup_panel()
         row=line(self.panel)
         def update(*_):
-            self.settings=[sum(v.get()<<i for i,v in enumerate(locks)),int(delay.get()),int(rate.get())]
+            self.settings[:2]=[sum(v.get()<<i for i,v in enumerate(locks)),int(delay.get())]
             self.save()
         locks=[]
         for i,name in enumerate(["Win","Alt + Tab","Alt + F4"]):
@@ -500,8 +599,6 @@ class Studio(WindowsFeatures,Editor):
                 selectcolor=TILE,activebackground=PANEL,activeforeground=ACC).pack(side="left",padx=4)
         text(row,"Delay (ms)",SUB)
         delay=combo(row,range(21),self.settings[1],update,5)
-        text(row,"Rate (Hz, local only)",SUB)
-        rate=combo(row,[1000,4000,8000],self.settings[2],update,7)
         row=line(self.panel)
         text(row,"Light sleep timer",SUB)
         timer=combo(row,["Keep current"]+[f"{n} min" for n in range(1,31)],width=13)
@@ -510,8 +607,11 @@ class Studio(WindowsFeatures,Editor):
             require(a[4]<=20,"Unsupported delay.")
             self.settings[:2]=[a[1]&7,a[4]]
             self.sleep_minutes=a[3]
+            if self.device.current_rate:
+                self.settings[2]=self.device.current_rate
             self.save()
-            return "Locks and delay loaded."
+            return ("Device settings loaded, including the polling rate." if self.device.current_rate
+                    else "Device settings loaded. Unknown polling rate.")
         def write():
             a=self.device.transfer(17,56)
             a[1]=(a[1]&248)|self.settings[0]
@@ -522,13 +622,44 @@ class Studio(WindowsFeatures,Editor):
         if self.sleep_minutes in range(1,31):
             timer.current(self.sleep_minutes)
         timer.bind("<<ComboboxSelected>>",lambda e:setattr(self,"sleep_minutes",timer.current() or None))
-        self.hardware("Read settings",lambda:self.run(lambda:self.device.transfer(17,56),read))
+        self.hardware("Read settings",lambda:self.run(self.device.read_settings,read))
         self.hardware("Apply device settings",lambda:self.run(write))
-        version="Connect to read firmware"
-        if self.device.port:
-            fw=self.device.info[8:10][::-1].hex().upper()
-            version=f"VEGA108 {self.mode}   ·   Firmware v{fw[:2].lstrip('0') or '0'}.{fw[2:]}"
-        text(line(self.panel),version+"   ·   Use the official driver for updates, polling rate and factory reset.",SUB)
+        row=line(self.panel)
+        text(row,"Polling rate",FG,13,True)
+        current=self.device.current_rate
+        text(row,f"{self.mode}   ·   {current} Hz" if current else "Read the device rate first",ACC if current else SUB)
+        def loaded(_):
+            hz=self.device.current_rate
+            if not hz:
+                return "Unsupported polling rate. Changes are disabled."
+            self.settings[2]=hz
+            self.save()
+            return f"Keyboard reports a configured rate of {hz} Hz."
+        self.hardware("Read rate",lambda:self.run(self.device.read_settings,loaded))
+        text(row,"Target (Hz)",SUB)
+        def select_rate(value):
+            self.settings[2]=int(value)
+            self.save()
+        rate=combo(row,list(RATE_CODES),self.settings[2] if current else "",select_rate,8)
+        if not current:
+            rate.configure(state="disabled")
+        def apply_rate():
+            hz=int(rate.get())
+            if hz==current:
+                self.note(f"Already configured for {hz} Hz.")
+                return
+            device,config=self.device,self.cfg
+            if messagebox.askyesno("Change polling rate",
+                    f"Change {self.mode} from {current} Hz to {hz} Hz?\n\n"
+                    "The keyboard may disconnect briefly. Keep it connected and close other drivers. "
+                    "Studio will reconnect and check the saved rate.",default="no",parent=self.root):
+                require(device is self.device and config is self.cfg and device.port,
+                        "Connection changed. Read the rate again.")
+                self.slots=None
+                self.run(lambda:device.set_rate(config,hz))
+        self.hardware("Apply rate",apply_rate,bool(current))
+        text(line(self.panel),"Apply rate changes only the polling rate. Read rate shows the saved setting. Actual USB traffic can vary.",SUB)
+        self.firmware_panel()
         def export():
             name=filedialog.asksaveasfilename(defaultextension=".json",initialfile=f"VEGA108-{self.mode}-profile.json")
             if name:
@@ -544,28 +675,7 @@ class Studio(WindowsFeatures,Editor):
         row=line(self.panel)
         btn(row,"Import profile",load)
         btn(row,"Export profile",export)
-        btn(row,"Official driver",lambda:os.startfile("https://weikav.driveall.cn/custom-keys"))
-        text(line(self.panel),"Profiles include pending edits, preferences and local macros. Use the official driver to change polling rate.",SUB)
-
-    def display(self):
-        row=line(self.panel)
-        def choose():
-            path=filedialog.askopenfilename(filetypes=[("Image","*.png *.jpg *.jpeg *.webp")])
-            if path:
-                with Image.open(path) as source:
-                    self.art=ImageOps.fit(ImageOps.exif_transpose(source).convert("RGB"),(150,128),Image.Resampling.LANCZOS)
-                self.render()
-        def export():
-            path=filedialog.asksaveasfilename(initialfile="VEGA108-screen.png",defaultextension=".png")
-            if path:
-                self.art.save(path,"PNG")
-        if self.art:
-            self.preview=ImageTk.PhotoImage(self.art)
-            tk.Label(row,image=self.preview,bg=BG).pack(side="left")
-        text(row,"150 × 128  /  USB",ACC,12,True)
-        btn(row,"Open image",choose)
-        btn(row,"Export PNG",export,enabled=self.art is not None)
-        text(row,"Upload the PNG with the official driver.",SUB)
+        text(line(self.panel),"Profiles include pending edits, preferences and local macros. Importing a profile never changes the device rate.",SUB)
 
     def test(self):
         def reset():

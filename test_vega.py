@@ -1,4 +1,6 @@
 import tempfile
+from unittest.mock import patch
+from vega_device import LinkError
 from types import SimpleNamespace
 from vega_studio import *
 from vega_macro import parse,decode,script_text
@@ -38,6 +40,29 @@ class Fake:
     def close(self):
         pass
 
+class Receiver(Fake):
+    def open_path(self,path):
+        self.mem[16][0]=1
+    def close(self):
+        self.closed=True
+
+stale,live=Receiver(64),Receiver(64)
+stale.write=lambda packet:-1
+with patch("vega_device.candidates",return_value=[dict(path=b"mock",usage_page=0xff60)]), \
+     patch("vega_device.report_size",return_value=64),patch("hid.device",side_effect=[stale,live]):
+    d=Keyboard()
+    d.open(dict(productId=0xfef9,connectType="2.4G"))
+    assert stale.closed and d.port is live and all(d.layers)
+    for sent in (-1,0,10):
+        with patch.object(live,"write",return_value=sent) as send:
+            try:
+                d.transfer(34,512,bytes(512))
+            except LinkError as exc:
+                assert "2.4G write" in str(exc) and send.call_count==1
+            else:
+                raise AssertionError("Failed write was accepted")
+    d.close()
+
 for size in (32,64):
     d=Keyboard()
     d.port=Fake(size)
@@ -54,6 +79,11 @@ for size in (32,64):
         d.apply(layer)
         assert not d.layers[layer][198]
     assert d.layers[0][-1]==17
+    shortcuts={49:(7,227,0,8),50:(7,227,0,7),51:(3,148,1,0)}
+    d.apply(0,shortcuts)
+    for key,value in shortcuts.items():
+        assert d.layers[0][key*4:key*4+4]==bytes(value)
+    d.apply(0)
     for i in (1,2):
         assert d.upload([[4,1,120],[4,0,10]])==i
     d.port.mem[21]=d.port.mem[21].ljust(912,b"\0")
@@ -98,6 +128,26 @@ if "--gui" in sys.argv:
         root.update()
         for mode in ("2.4G","USB"):
             app.load(mode)
+            app.group="Shortcuts"
+            app.selected=49
+            app.render(PAGES[0])
+            for v in SHORTCUTS:
+                app.validate(49,v,0)
+                assert SHORTCUTS[v][1] in app.detail(v)
+                try:
+                    app.validate(49,v,1)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError("Unexpected Fn shortcut")
+            for caption,expected in [("File Explorer\nWin + E",(7,227,0,8)),
+                                     ("Show desktop\nWin + D",(7,227,0,7)),("This PC",(3,148,1,0))]:
+                button,=[w for row in app.panel.winfo_children() for w in row.winfo_children()
+                         if isinstance(w,tk.Button) and w["text"]==caption]
+                button.invoke()
+                app.read_profile(app.file)
+                assert app.assignment(49)==expected
+            app.stage({49:None},0)
             for p in PAGES:
                 app.render(p)
                 root.update()
@@ -107,6 +157,26 @@ if "--gui" in sys.argv:
                     assert app.editor_events()==events
                     app.render()
                     assert app.editor_events()==events
+            assert PAGES[4:7]==["Clock & status","LCD Display","Lock notifications"]
+            assert PAGES[9]=="Settings"
+            from vega_lcd import Artwork,SIZE
+            from PIL import Image
+            app.art=Artwork("preview.gif",[Image.new("RGB",SIZE,c) for c in ("red","blue")],[50,100],2)
+            app.render("LCD Display")
+            root.update()
+            app.render("User Manual")
+            manual,=[w for frame in app.panel.winfo_children() for w in frame.winfo_children()
+                     if isinstance(w,tk.Text)]
+            assert "Fn + F1\tTap\tOpen This PC" in manual.get("1.0","end")
+            assert "Fn + Num 2" in manual.get("1.0","end")
+            assert manual["state"]=="disabled"
+            app.manual_query.set("Fn + R")
+            app.render("User Manual")
+            manual,=[w for frame in app.panel.winfo_children() for w in frame.winfo_children()
+                     if isinstance(w,tk.Text)]
+            assert manual.get("1.0","end").count("Fn + R")==2
+            app.manual_query.set("")
+            app.render("Key test")
             for on in (1,0):
                 app.event(SimpleNamespace(keycode=65,keysym="a"),on)
             assert 49 in app.tested

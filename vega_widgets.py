@@ -107,12 +107,11 @@ def sidebar_menu(app,pages):
     if online and app.mode=="2.4G" and app.device.info[17]<=100:
         state+=f"   {app.device.info[17]}%"
     label(sidebar,"●  "+state,ACC if online else SUB).pack(side="bottom",anchor="w",padx=17)
-    order=["Key mapping","Macros","Lighting"]+[p for p in pages[3:] if p!="Display" or app.mode=="USB"]
-    for i,name in enumerate(order,1):
+    for i,name in enumerate(pages,1):
         active=name==app.page
         caption="ARGB lighting" if name=="Lighting" else name
         tk.Button(sidebar,text=f"{i:02}    {caption}",anchor="w",command=lambda p=name:app.render(p),
                   bg=TILE if active else PANEL,fg=ACC if active else FG,activebackground=TILE,
-                  activeforeground=ACC,bd=0,padx=12,pady=8,cursor="hand2",
+                  activeforeground=ACC,bd=0,padx=12,pady=6,cursor="hand2",
                   font=("Segoe UI",10,"bold" if active else "normal")).pack(fill="x",padx=8,pady=2)
 

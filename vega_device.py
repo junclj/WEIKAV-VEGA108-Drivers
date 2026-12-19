@@ -8,7 +8,27 @@ def require(ok, reason="Invalid profile data."):
         raise ValueError(reason)
 
 PRODUCTS={"USB":0x8802,"2.4G":0xfef9}
+RATE_CODES={1000:3,4000:5,8000:6}
+
+def rate_field(pid,block):
+    """WEIKAV game mode block. Some receivers expose a separate Hz field."""
+    require(pid in PRODUCTS.values() and len(block)==56,"Unsupported VEGA108 settings.")
+    wireless=int.from_bytes(block[18:20],"little")
+    if pid==PRODUCTS["2.4G"] and wireless:
+        return slice(18,20),wireless
+    return slice(5,6),next((hz for hz,code in RATE_CODES.items() if code==block[5]),None)
+
+def rate_change(pid,block,hz):
+    field,current=rate_field(pid,block)
+    require(hz in RATE_CODES and current in RATE_CODES,"Unknown polling rate. No changes made.")
+    target=bytearray(block)
+    target[field]=hz.to_bytes(2,"little") if field.start==18 else bytes([RATE_CODES[hz]])
+    return target
+
 PAGES_BY_PID={0x8802:(0xff68,0xff60),0xfef9:(0xff60,)}
+
+class LinkError(OSError):
+    """The current HID handle can no longer be trusted."""
 
 def candidates(pid):
     import hid
@@ -21,7 +41,7 @@ def candidates(pid):
             return matches
     return []
 
-def report_size(path,page):
+def hid_caps(path):
     kernel, hid = ct.WinDLL("kernel32"), ct.WinDLL("hid")
     kernel.CreateFileW.restype = ct.c_void_p
     handle = ct.c_void_p(kernel.CreateFileW(path.decode(), 0, 3, None, 3, 0, None))
@@ -31,12 +51,16 @@ def report_size(path,page):
         require(hid.HidD_GetPreparsedData(handle, ct.byref(ptr)), "Missing HID descriptor.")
         caps = (ct.c_ushort * 32)()
         require(hid.HidP_GetCaps(ptr, caps) == 0x110000, "Cannot read HID capabilities.")
-        require(caps[0]==0x61 and caps[1]==page and caps[3] in (33, 65), "Unsupported HID format.")
-        return caps[3] - 1
+        return tuple(caps[:4])
     finally:
         if ptr:
             hid.HidD_FreePreparsedData(ptr)
         kernel.CloseHandle(handle)
+
+def report_size(path,page):
+    usage,actual,_,output=hid_caps(path)
+    require(usage==0x61 and actual==page and output in (33,65), "Unsupported HID format.")
+    return output-1
 
 def macro_bytes(events):
     held = set()
@@ -53,6 +77,9 @@ def macro_bytes(events):
 
 class Keyboard:
     def __init__(self):
+        self.current_rate=None
+        self.product_name=None
+        self.update_status=None
         self.path = None
         self.port = None
         self.layers = [None,None]
@@ -64,13 +91,25 @@ class Keyboard:
         require(found,"No matching VEGA108 "+config["connectType"]+" interface. Check the keyboard switch and data cable.")
         require(len(found)==1,"Multiple VEGA108 keyboards found. Connect only one keyboard of this type.")
         path = found[0]["path"]
+        self.product_name=found[0].get("product_string") or config.get("name")
         self.path=path
         self.pid=config["productId"]
         self.size = report_size(path,found[0]["usage_page"])
         self.port = hid.device()
         try:
             self.port.open_path(path)
-            self.info = self.read_info(timeout)
+            try:
+                self.info = self.read_info(timeout)
+            except OSError:
+                # A waking receiver may leave a pending output report on the old
+                # handle. Retry only the initial read, never a configuration write.
+                if self.pid!=PRODUCTS["2.4G"]:
+                    raise
+                self.port.close()
+                time.sleep(0.25)
+                self.port=hid.device()
+                self.port.open_path(path)
+                self.info=self.read_info(timeout)
             self.layers = [self.transfer(cmd,512) for cmd in (18,22)]
         except Exception:
             self.close()
@@ -98,18 +137,77 @@ class Keyboard:
             struct.pack_into("<BBBHBB",packet,0,170,cmd,count,addr,0,int(final and i+count==size))
             if data is not None:
                 packet[8:8+count] = data[i:i+count]
-            require(self.port.write(b"\0"+packet)>0,"HID write failed.")
+            wireless=getattr(self,"pid",None)==PRODUCTS["2.4G"]
+            def failed(reason):
+                hint=("Wake the keyboard. If needed, unplug the 2.4G receiver for 5 seconds and reconnect it."
+                      if wireless else "Reconnect the USB cable and close other keyboard drivers.")
+                action="read request" if data is None else "write"
+                if data is not None:
+                    hint+=" Check the device settings before applying again."
+                return LinkError(f"{'2.4G' if wireless else 'USB'} {action} failed ({reason}, command {cmd}, offset {addr}). {hint}")
+            try:
+                sent=self.port.write(b"\0"+packet)
+            except OSError as exc:
+                raise failed("HID send error") from exc
+            if sent!=len(packet)+1:
+                raise failed("HID send incomplete")
             deadline = time.monotonic()+timeout
             while True:
                 ms = int((deadline-time.monotonic())*1000)
-                require(ms>0,"Keyboard timed out. Reconnect and check its settings.")
-                reply = bytes(self.port.read(self.size,ms))
+                if ms<=0:
+                    raise failed("no reply")
+                try:
+                    reply = bytes(self.port.read(self.size,ms))
+                except OSError as exc:
+                    raise failed("HID receive error") from exc
+                if not reply:
+                    raise failed("no reply")
                 if reply[:2]==bytes([85,cmd]) and reply[3:5]==packet[3:5]:
                     if data is None:
                         require(len(reply)>=8+count,"Incomplete reply.")
                         result.extend(reply[8:8+count])
                     break
         return result
+
+    def read_settings(self):
+        block=self.transfer(17,56)
+        _,hz=rate_field(self.pid,block)
+        self.current_rate=hz if hz in RATE_CODES else None
+        return block
+
+    def set_rate(self,config,hz):
+        require(self.port and self.pid==config["productId"] and
+                hz in config["settingsConfig"]["reportRateList"],"Check the connection and rate.")
+        expected=self.current_rate
+        before=self.read_settings()
+        require(expected is not None and expected==self.current_rate,
+                "The device rate changed or is unknown. Read the rate again.")
+        target=rate_change(self.pid,before,hz)
+        if target==before:
+            return f"Already configured for {hz} Hz. No write needed."
+        require(self.size==64,"A 64-byte VEGA108 interface is required to change the rate.")
+        # The device may disappear before acknowledging 0x21. Never resend
+        # the write. Reopen the same mode and verify using a fresh 0x11 read.
+        identity=self.info[4:10]
+        try:
+            self.transfer(33,56,target,timeout=1.2)
+        except OSError:
+            pass
+        self.close()
+        for wait in (0.9,0.6,1,1.5,2):
+            time.sleep(wait)
+            try:
+                self.open(config,timeout=1)
+                require(self.info[4:10]==identity,"Device identity changed.")
+                self.read_settings()
+            except (OSError,ValueError):
+                self.close()
+                continue
+            if self.current_rate!=hz:
+                actual=f"{self.current_rate} Hz" if self.current_rate else "an unknown rate"
+                raise ValueError(f"Requested {hz} Hz. Keyboard reported {actual} after reconnecting.")
+            return f"Keyboard confirmed {hz} Hz after reconnecting."
+        raise LinkError("Polling rate unverified. Reconnect the keyboard and use Read rate before retrying.")
 
     def verified(self,cmd,data):
         self.transfer(cmd+16,len(data),data)

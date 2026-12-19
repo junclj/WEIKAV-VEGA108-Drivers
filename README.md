@@ -16,9 +16,12 @@ Open `VEGA Studio.exe` to configure your WEIKAV VEGA108. The executable includes
 - **Macros and Advanced keys** — Edit keyboard sequences and bind device slots. Advanced bindings include SOCD, tap/hold, toggle and shortcuts.
 - **Clock & status** — Sync the keyboard clock to Windows local time. Sign-in sync runs when Windows starts the app with `--startup`. **Lock notifications** controls individual popups and their transparency.
 - **Settings** — Manage startup, the tray, device preferences and profile files. Local files are stored in `%LOCALAPPDATA%\VEGA Studio`. An exported profile contains pending edits and local preferences. It does not back up the entire keyboard.
-- **Display and Key test** — USB mode includes a 150 × 128 PNG export tool. Test keys while the window has focus. Some Fn and system actions may not reach the app.
+- **LCD Display** — Preview and export 150 × 128 artwork. Connect via USB with Fn + T to upload a GIF or image. Upload replaces the custom artwork. Use Fn + Num 3 to view it.
+- **Key test** — Test keys while the window has focus. Some Fn and system actions may not reach the app.
 
-See the [desktop guide](VEGA%20Studio%20Desktop.md) for macro syntax and workflow details. Use the [official driver](https://weikav.driveall.cn/custom-keys) for firmware updates, factory reset, polling rate changes and screen uploads. Close other keyboard tools before connecting.
+In **Settings**, select **Read rate**, choose 1000, 4000 or 8000 Hz and confirm **Apply rate**. Studio reconnects to check the keyboard setting. This does not measure the actual report frequency.
+
+See the [desktop guide](VEGA%20Studio%20Desktop.md) for macro syntax and workflow details. Use the [official driver](https://weikav.driveall.cn/custom-keys) for firmware updates and factory reset. Close other keyboard tools before connecting.
 
 ### Running and building from source
 
@@ -68,6 +71,10 @@ node extract.cjs layout-classic-CYZ7q8Hg.js
 ---
 
 ## 简体中文
+
+在 **Settings** 中点击 **Read rate** 读取当前回报率，再选择 1000、4000 或 8000 Hz，点击 **Apply rate** 并确认。软件会重连并核对设备保存的档位，不测量实际每秒上报次数。
+
+在 **06 LCD Display** 中打开 GIF 或静态图片，预览 150 × 128 的画面。连接 USB 数据线并按 **Fn + T** 后，工具会根据设备上限抽帧。**Upload to LCD** 将覆盖原有自定义内容，确认后请保持连接。用 **Fn + 小键盘 3** 查看动画。
 
 双击 `VEGA Studio.exe` 打开英文桌面工具。使用说明见[桌面版指南](VEGA%20Studio%20Desktop.md)。下方保留最初提取设备定义时的中文记录。后续桌面版已实测两种模式均可读取设备信息，USB 有线配置接口为 `FF68 / 0061`，2.4G 接收器为 `FF60 / 0061`。
 
