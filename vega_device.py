@@ -176,15 +176,28 @@ class Keyboard:
         return block
 
     def set_rate(self,config,hz):
-        require(self.port and self.pid==config["productId"] and
-                hz in config["settingsConfig"]["reportRateList"],"Check the connection and rate.")
+        return self.apply_settings(config,None,hz)
+
+    def apply_settings(self,config,settings,hz=None):
+        require(self.port and self.pid==config["productId"],"Check the connection.")
         expected=self.current_rate
         before=self.read_settings()
-        require(expected is not None and expected==self.current_rate,
-                "The device rate changed or is unknown. Read the rate again.")
-        target=rate_change(self.pid,before,hz)
+        target=bytearray(before)
+        if settings is not None:
+            locks,delay,timer=settings
+            target[1]=(before[1]&248)|locks
+            target[4]=delay
+            if timer is not None:
+                target[3]=timer
+        if hz is not None:
+            require(hz in config["settingsConfig"]["reportRateList"] and
+                    expected is not None and expected==self.current_rate,
+                    "The rate changed or is unsupported. Select Read settings.")
+            target=rate_change(self.pid,target,hz)
         if target==before:
-            return f"Already configured for {hz} Hz. No write needed."
+            return "Device settings are already up to date."
+        if hz is None or hz==expected:
+            return self.verified(17,target)
         require(self.size==64,"A 64-byte VEGA108 interface is required to change the rate.")
         # The device may disappear before acknowledging 0x21. Never resend
         # the write. Reopen the same mode and verify using a fresh 0x11 read.
@@ -199,15 +212,17 @@ class Keyboard:
             try:
                 self.open(config,timeout=1)
                 require(self.info[4:10]==identity,"Device identity changed.")
-                self.read_settings()
+                saved=self.read_settings()
             except (OSError,ValueError):
                 self.close()
                 continue
             if self.current_rate!=hz:
                 actual=f"{self.current_rate} Hz" if self.current_rate else "an unknown rate"
                 raise ValueError(f"Requested {hz} Hz. Keyboard reported {actual} after reconnecting.")
-            return f"Keyboard confirmed {hz} Hz after reconnecting."
-        raise LinkError("Polling rate unverified. Reconnect the keyboard and use Read rate before retrying.")
+            require(settings is None or all(saved[i]==target[i] for i in (1,3,4)),
+                    "Device settings could not be verified. Select Read settings.")
+            return f"Device settings and {hz} Hz verified after reconnecting."
+        raise LinkError("Settings unverified. Reconnect the keyboard and use Read settings before retrying.")
 
     def verified(self,cmd,data):
         self.transfer(cmd+16,len(data),data)
@@ -240,7 +255,7 @@ class Keyboard:
             if not differences:
                 return "Lighting saved and verified."
         raise ValueError("Lighting verification failed.\n" + "\n".join(differences) +
-                         "\nReconnect and select Read lighting to check the current effect.")
+                         "\nReconnect and reopen ARGB lighting to check the current effect.")
 
     def apply(self,layer,edits=None):
         cmd = (18,22)[layer]

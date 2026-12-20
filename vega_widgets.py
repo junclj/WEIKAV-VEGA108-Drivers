@@ -1,6 +1,32 @@
 import tkinter as tk
 from tkinter import ttk
 BG, PANEL, TILE, FG, SUB, ACC = "#101318","#1a1e25","#2a303a","#eef1f6","#a8b3c2","#baf57b"
+
+def dark_title_bar(window):
+    """Style the native Windows frame, including after a tray restore."""
+    import ctypes
+    from ctypes import wintypes
+    if window.tk.call("tk","windowingsystem")!="win32":
+        return
+    def apply(event):
+        if event.widget is not window:
+            return
+        try:
+            ancestor=ctypes.windll.user32.GetAncestor
+            ancestor.restype=wintypes.HWND
+            hwnd=wintypes.HWND(ancestor(wintypes.HWND(window.winfo_id()),2))
+            attribute=ctypes.windll.dwmapi.DwmSetWindowAttribute
+            def set_value(key,value):
+                data=wintypes.DWORD(value)
+                return attribute(hwnd,key,ctypes.byref(data),ctypes.sizeof(data))
+            if set_value(20,1)!=0:  # immersive dark mode on older Windows 10
+                set_value(19,1)
+            for key,color in ((35,BG),(36,FG)):  # Windows 11 caption and text
+                set_value(key,int.from_bytes(bytes.fromhex(color[1:]),"little"))
+        except (AttributeError,OSError):
+            pass  # Keep the system frame if DWM is unavailable.
+    window.bind("<Map>",apply,add="+")
+
 def line(parent):
     f=tk.Frame(parent,bg=parent["bg"])
     f.pack(fill="x",pady=4)

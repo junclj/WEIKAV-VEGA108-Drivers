@@ -12,14 +12,14 @@ Open `VEGA Studio.exe` to configure your WEIKAV VEGA108. The executable includes
 
 - **Connection** — The app looks for a responding keyboard on USB and 2.4 GHz. USB takes priority when both respond. Disconnect pauses automatic connection. Use **Settings** to resume it.
 - **Key mapping** — Select Standard or Fn, click a key, choose an action and review **Apply layer**. Undo is available for the last layer write during the same connection.
-- **ARGB lighting** — Read the current settings, adjust the effect and sliders, then apply. Reset restores the local defaults until you apply them.
+- **ARGB lighting** — The page loads the keyboard settings automatically. Adjust the effect and sliders, then apply. Reset restores the local defaults until you apply them.
 - **Macros and Advanced keys** — Edit keyboard sequences and bind device slots. Advanced bindings include SOCD, tap/hold, toggle and shortcuts.
 - **Clock & status** — Sync the keyboard clock to Windows local time. Sign-in sync runs when Windows starts the app with `--startup`. **Lock notifications** controls individual popups and their transparency.
 - **Settings** — Manage startup, the tray, device preferences and profile files. Local files are stored in `%LOCALAPPDATA%\VEGA Studio`. An exported profile contains pending edits and local preferences. It does not back up the entire keyboard.
 - **LCD Display** — Preview and export 150 × 128 artwork. Connect via USB with Fn + T to upload a GIF or image. Upload replaces the custom artwork. Use Fn + Num 3 to view it.
 - **Key test** — Test keys while the window has focus. Some Fn and system actions may not reach the app.
 
-In **Settings**, select **Read rate**, choose 1000, 4000 or 8000 Hz and confirm **Apply rate**. Studio reconnects to check the keyboard setting. This does not measure the actual report frequency.
+**Settings** automatically reads device settings and polling rate. Use **Read settings** to refresh both. Choose 1000, 4000 or 8000 Hz and confirm **Apply device settings**. When the rate changes, Studio reconnects to check the keyboard setting. This does not measure the actual report frequency.
 
 See the [desktop guide](VEGA%20Studio%20Desktop.md) for macro syntax and workflow details. Use the [official driver](https://weikav.driveall.cn/custom-keys) for firmware updates and factory reset. Close other keyboard tools before connecting.
 
@@ -72,7 +72,7 @@ node extract.cjs layout-classic-CYZ7q8Hg.js
 
 ## 简体中文
 
-在 **Settings** 中点击 **Read rate** 读取当前回报率，再选择 1000、4000 或 8000 Hz，点击 **Apply rate** 并确认。软件会重连并核对设备保存的档位，不测量实际每秒上报次数。
+进入 **Settings** 会自动读取设备设置和回报率，点击 **Read settings** 可刷新两者。选择 1000、4000 或 8000 Hz，点击 **Apply device settings** 并确认。更改回报率时，软件会重连并核对设备保存的档位，不测量实际每秒上报次数。
 
 在 **06 LCD Display** 中打开 GIF 或静态图片，预览 150 × 128 的画面。连接 USB 数据线并按 **Fn + T** 后，工具会根据设备上限抽帧。**Upload to LCD** 将覆盖原有自定义内容，确认后请保持连接。用 **Fn + 小键盘 3** 查看动画。
 

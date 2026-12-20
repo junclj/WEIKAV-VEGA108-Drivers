@@ -60,7 +60,8 @@ class Studio(WindowsFeatures,Editor):
         root.iconbitmap(default=str(ICON))
         root.iconbitmap(str(ICON))
         self.brand_icon=ImageTk.PhotoImage(logo(32),master=root)
-        root.title("VEGA Studio 2.1   /   WEIKAV VEGA108")
+        root.title("VEGA Studio / WEIKAV VEGA108")
+        dark_title_bar(root)
         root.configure(bg=BG)
         root.geometry(f"{min(1320,root.winfo_screenwidth()-40)}x{min(860,root.winfo_screenheight()-85)}")
         root.minsize(960,645)
@@ -213,6 +214,7 @@ class Studio(WindowsFeatures,Editor):
             return
         self.cancel_probe()
         self.busy=True
+        was_connected=bool(self.device.port)
         self.root.attributes("-disabled",True)
         self.note("Communicating with keyboard…")
         future=self.pool.submit(job)
@@ -234,7 +236,7 @@ class Studio(WindowsFeatures,Editor):
                 self.note(str(e))
                 if not quiet:
                     messagebox.showerror("Keyboard communication",str(e))
-            self.render()
+            self.render(self.page if not was_connected and self.device.port else None)
         self.root.after(40,poll)
 
     def close(self):
@@ -260,6 +262,11 @@ class Studio(WindowsFeatures,Editor):
         self.recording=False
         if page:
             self.page=page
+        # Navigation and connection changes trigger reads. A redraw after a
+        # completed job, a local reset or a profile import must not trigger one.
+        refresh=page is not None or not self.device.port
+        if refresh:
+            self.page_loaded=False
         sidebar_menu(self,PAGES)
         for area in (self.connection,self.header,self.panel):
             clear(area)
@@ -290,6 +297,8 @@ class Studio(WindowsFeatures,Editor):
                "Settings":self.options,"Lock notifications":self.notification_panel,"Key test":self.test,
                "User Manual":lambda:manual_page(self)}
         views[self.page]()
+        if refresh and self.device.port and self.page in ("Settings","Lighting"):
+            self.read_page(quiet=True)
         if not lighting and self.actions.winfo_children():
             before=self.board if self.board.winfo_manager() else self.area
             self.header.pack(before=before,fill="x",padx=18,pady=3)
@@ -585,6 +594,30 @@ class Studio(WindowsFeatures,Editor):
         btn(row,"Official driver",lambda:os.startfile("https://weikav.driveall.cn/custom-keys"))
         refresh()
 
+    def read_page(self,quiet=False):
+        self.page_loaded=False
+        if self.page=="Lighting":
+            def loaded(data):
+                require(data[0] in EFFECTS,"Unsupported lighting effect.")
+                self.custom_color=data[8]==0
+                self.light=[data[0],"#"+data[1:4].hex(),max(1,min(6,data[9])),max(1,min(6,data[10]))]
+                self.page_loaded=True
+                self.save()
+                return "Lighting loaded."
+            self.run(lambda:self.device.transfer(19,16),loaded,quiet)
+        else:
+            def loaded(data):
+                require(data[4]<=20,"Unsupported delay.")
+                self.settings[:2]=[data[1]&7,data[4]]
+                self.sleep_minutes=data[3]
+                if self.device.current_rate:
+                    self.settings[2]=self.device.current_rate
+                self.page_loaded=True
+                self.save()
+                return ("Device settings and polling rate loaded." if self.device.current_rate
+                        else "Settings loaded. Unknown polling rate. Rate changes are disabled.")
+            self.run(self.device.read_settings,loaded,quiet)
+
     def options(self):
         self.startup_panel()
         row=line(self.panel)
@@ -602,40 +635,15 @@ class Studio(WindowsFeatures,Editor):
         row=line(self.panel)
         text(row,"Light sleep timer",SUB)
         timer=combo(row,["Keep current"]+[f"{n} min" for n in range(1,31)],width=13)
-        text(row,"Read settings to see the current timeout. Higher key delay can reduce repeated input.",SUB)
-        def read(a):
-            require(a[4]<=20,"Unsupported delay.")
-            self.settings[:2]=[a[1]&7,a[4]]
-            self.sleep_minutes=a[3]
-            if self.device.current_rate:
-                self.settings[2]=self.device.current_rate
-            self.save()
-            return ("Device settings loaded, including the polling rate." if self.device.current_rate
-                    else "Device settings loaded. Unknown polling rate.")
-        def write():
-            a=self.device.transfer(17,56)
-            a[1]=(a[1]&248)|self.settings[0]
-            a[4]=self.settings[1]
-            if self.sleep_minutes is not None:
-                a[3]=self.sleep_minutes
-            return self.device.verified(17,a)
+        text(row,"Higher key delay can reduce repeated input.",SUB)
         if self.sleep_minutes in range(1,31):
             timer.current(self.sleep_minutes)
         timer.bind("<<ComboboxSelected>>",lambda e:setattr(self,"sleep_minutes",timer.current() or None))
-        self.hardware("Read settings",lambda:self.run(self.device.read_settings,read))
-        self.hardware("Apply device settings",lambda:self.run(write))
+        self.hardware("Read settings",self.read_page)
         row=line(self.panel)
         text(row,"Polling rate",FG,13,True)
-        current=self.device.current_rate
-        text(row,f"{self.mode}   ·   {current} Hz" if current else "Read the device rate first",ACC if current else SUB)
-        def loaded(_):
-            hz=self.device.current_rate
-            if not hz:
-                return "Unsupported polling rate. Changes are disabled."
-            self.settings[2]=hz
-            self.save()
-            return f"Keyboard reports a configured rate of {hz} Hz."
-        self.hardware("Read rate",lambda:self.run(self.device.read_settings,loaded))
+        current=self.device.current_rate if self.page_loaded else None
+        text(row,f"{self.mode}   ·   {current} Hz" if current else "Rate unavailable",ACC if current else SUB)
         text(row,"Target (Hz)",SUB)
         def select_rate(value):
             self.settings[2]=int(value)
@@ -643,22 +651,23 @@ class Studio(WindowsFeatures,Editor):
         rate=combo(row,list(RATE_CODES),self.settings[2] if current else "",select_rate,8)
         if not current:
             rate.configure(state="disabled")
-        def apply_rate():
-            hz=int(rate.get())
-            if hz==current:
-                self.note(f"Already configured for {hz} Hz.")
-                return
+        def apply_device():
+            hz=int(rate.get()) if current else None
             device,config=self.device,self.cfg
-            if messagebox.askyesno("Change polling rate",
-                    f"Change {self.mode} from {current} Hz to {hz} Hz?\n\n"
-                    "The keyboard may disconnect briefly. Keep it connected and close other drivers. "
-                    "Studio will reconnect and check the saved rate.",default="no",parent=self.root):
-                require(device is self.device and config is self.cfg and device.port,
-                        "Connection changed. Read the rate again.")
+            values=(*self.settings[:2],self.sleep_minutes)
+            if hz!=current:
+                if not messagebox.askyesno("Apply device settings",
+                        f"Apply settings and change {self.mode} from {current} Hz to {hz} Hz?\n\n"
+                        "Keep the keyboard connected. Studio will reconnect and verify the settings.",
+                        default="no",parent=self.root):
+                    return
+                if device is not self.device or config is not self.cfg or not device.port:
+                    self.note("Connection changed. Select Read settings.")
+                    return
                 self.slots=None
-                self.run(lambda:device.set_rate(config,hz))
-        self.hardware("Apply rate",apply_rate,bool(current))
-        text(line(self.panel),"Apply rate changes only the polling rate. Read rate shows the saved setting. Actual USB traffic can vary.",SUB)
+            self.run(lambda:device.apply_settings(config,values,hz))
+        self.hardware("Apply device settings",apply_device,self.page_loaded)
+        text(line(self.panel),"Settings load automatically. Changing the rate reconnects the keyboard to verify the saved setting.",SUB)
         self.firmware_panel()
         def export():
             name=filedialog.asksaveasfilename(defaultextension=".json",initialfile=f"VEGA108-{self.mode}-profile.json")
@@ -669,6 +678,8 @@ class Studio(WindowsFeatures,Editor):
             name=filedialog.askopenfilename(filetypes=[("Studio profile","*.json")])
             if name and messagebox.askyesno("Import profile","Replace current local edits and macros?"):
                 self.read_profile(Path(name))
+                if self.device.current_rate:
+                    self.settings[2]=self.device.current_rate
                 self.save()
                 self.render()
                 self.note("Profile imported locally.")

@@ -1,7 +1,7 @@
 """Dark ARGB controls for VEGA Studio."""
 import colorsys
 from vega_widgets import BG, PANEL, TILE, ACC, FG, SUB, btn, combo, tk, label
-from vega_device import require
+
 
 
 def slider(parent,title,low,high,initial,changed):
@@ -69,23 +69,16 @@ def lighting_page(app,effects):
     card.pack(fill="both",expand=True)
     bottom=tk.Frame(card,bg=PANEL)
     bottom.pack(side="bottom",fill="x",pady=(8,0))
-    def read(data):
-        require(data[0] in effects,"Unsupported lighting effect.")
-        app.custom_color=data[8]==0
-        app.light=[data[0],"#"+data[1:4].hex(),max(1,min(6,data[9])),max(1,min(6,data[10]))]
-        app.save()
-        return "Lighting loaded."
     def reset():
         app.light=[1,"#baf57b",4,3]
         app.custom_color=False
         app.save()
         app.render()
         app.note("Local defaults restored. Apply to update the keyboard.")
-    btn(bottom,"Read lighting",lambda:app.run(lambda:app.device.transfer(19,16),read),False,online)
     btn(bottom,"Reset lighting",reset)
     apply=tk.Frame(bottom,bg=PANEL)
     apply.pack(side="right")
-    btn(apply,"Apply & save lighting",lambda:app.run(lambda:app.device.apply_lighting(app.light,app.custom_color)),online,online)
+    btn(apply,"Apply & save lighting",lambda:app.run(lambda:app.device.apply_lighting(app.light,app.custom_color)),online,online and app.page_loaded)
     controls=tk.Frame(card,bg=PANEL)
     controls.pack(fill="both",expand=True,padx=4)
     label(controls,"Effect & color",FG,13,True).pack(anchor="w")

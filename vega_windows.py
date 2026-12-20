@@ -370,7 +370,10 @@ class WindowsFeatures:
         return message
 
     def auto_sync(self):
-        if not self.stopping and self.device.port and not self.busy and self.mode=="USB" and self.prefs["usb"]:
+        if not self.stopping and self.device.port and self.mode=="USB" and self.prefs["usb"]:
+            if self.busy:
+                self.root.after(250,self.auto_sync)
+                return
             self.sync(True)
 
     def sync(self,quiet=False):
@@ -515,6 +518,8 @@ class WindowsFeatures:
             return
         now=time.monotonic()
         self.check_switch(now)
+        if self.busy:
+            return
         if self.login_pending and not self.paused and self.device.port:
             if self.device.info[28]==255:
                 self.login_pending=False

@@ -11,6 +11,7 @@ class Editor:
         events=self.editor_events() if self.editor.get("1.0","end").strip() else []
         win=tk.Toplevel(self.root,bg=PANEL,padx=16,pady=14)
         win.title("Macro actions")
+        dark_title_bar(win)
         win.transient(self.root)
         win.grab_set()
         text(line(win),"Key                 Action              Delay (ms)",SUB,11,True)
