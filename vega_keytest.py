@@ -5,7 +5,12 @@ from collections import deque
 import struct
 
 # Consumer usage IDs are distinct from virtual keys and keyboard HID usages.
-MEDIA_VK={173:226,174:234,175:233,176:181,177:182,179:205,182:404,183:402}
+MEDIA_VK={172:547,173:226,174:234,175:233,176:181,177:182,178:183,
+          179:205,180:394,181:387,182:404,183:402}
+# In Windows mode the firmware translates these F keys after layer lookup.
+# F4 and F10–F12 have no documented Windows media shortcut.
+WINDOWS_FN={1:404,2:547,3:394,5:387,6:183,7:182,8:205,9:181}
+MEDIA_NAMES={547:"Browser home",387:"Media player",183:"Stop playback"}
 DEFAULT_MEDIA={13:234,14:233,15:226,96:404}
 SHIFT_VK={225:160,229:161}
 
@@ -42,16 +47,33 @@ def source_ids(device):
     if user.GetRawInputDeviceInfoW(wt.HANDLE(device),0x2000000b,info,ct.byref(size))>=16:
         return info[2],info[3]
 
-def fn_media(layers,positions):
-    """Only infer a chord from an unambiguous, saved Fn-only consumer usage."""
+def fn_bindings(layers,keys,fn_view):
+    """Infer Fn from saved outputs, never from the order of key presses."""
     if not all(layers):
-        return {}
-    standard,fn=({i:output(block[4*i:4*i+4]) for i in positions} for block in layers)
-    # Empty standard entries can fall back to factory media assignments.
-    base=set(standard.values())
-    base.update((3,u) for i,u in DEFAULT_MEDIA.items() if not layers[0][i*4])
-    return {s:i for i,s in fn.items() if s and s[0]==3 and s not in base
-            and list(fn.values()).count(s)==1}
+        return {},set()
+    standard,fn=layers
+    base={}
+    for i,k in keys.items():
+        signal=output(standard[4*i:4*i+4])
+        if not standard[4*i]:
+            signal=(3,DEFAULT_MEDIA[i]) if i in DEFAULT_MEDIA else (2,k["keyCode"])
+        base[i]=signal
+    ordinary=set(base.values())
+    candidates={}
+    shared=set()
+    for i in keys:
+        signal=output(fn[4*i:4*i+4])
+        if i in WINDOWS_FN and signal==(2,57+i):
+            signal=(3,WINDOWS_FN[i])
+        if not signal or i==85 or signal==base[i] or signal[0] not in (2,3):
+            continue
+        if signal in ordinary:
+            # Shared outputs are only attributed to Fn in explicit Fn view.
+            if not fn_view:
+                continue
+            shared.add(signal)
+        candidates.setdefault(signal,[]).append(i)
+    return candidates,shared
 
 def consumer_usages(device,packet):
     """Decode the actual report descriptor, including report IDs."""
@@ -162,8 +184,8 @@ class KeyTest:
 
     def prepare_test(self):
         layout={i:self.test_action(i) for i in self.keys}
-        self.fn_outputs=fn_media(self.device.layers,self.keys)
-        signature=(self.mode,self.layer,layout,self.fn_outputs)
+        self.fn_outputs,self.fn_shared=fn_bindings(self.device.layers,self.keys,self.layer==1)
+        signature=(self.mode,self.layer,layout,self.fn_outputs,self.fn_shared)
         if self.test_layout is not None and signature!=self.test_layout:
             self.tested.clear()
         self.test_layout=signature
@@ -216,28 +238,49 @@ class KeyTest:
                         self.test_signal(key,False)
                 for usage in state:
                     key=(3,usage)
-                    if key in self.fn_outputs and source==[(self.cfg["vendorId"],self.cfg["productId"])]:
-                        self.test_fn(key)
+                    from_keyboard=source==[(self.cfg["vendorId"],self.cfg["productId"])]
+                    if key in self.fn_outputs:
+                        if from_keyboard:
+                            self.test_fn(key)
                     else:
                         self.test_signal(key,True)
 
-    def test_fn(self,signal):
-        # The report ends when the partner key is released. It cannot tell
-        # us whether Fn itself is still held, so only mark Fn in history.
-        partner=self.fn_outputs[signal]
-        self.tested.update((85,partner))
-        self.held[signal]=partner
-        self.down.add(partner)
-        self.count.configure(text=f"{len(self.tested)} / 108 keys detected")
-        self.fn_hint.configure(text=f"Fn detected via combination   ·   {self.fn_description(signal)}")
-        self.draw()
+    def test_count(self):
+        return f"{len(self.tested)} / 108 keys detected"
 
-    def fn_description(self,signal):
-        i=self.fn_outputs[signal]
-        key="top-right key" if i==96 else self.names[i]
-        usage=signal[1]
-        name=self.lookup.get((3,usage%256,usage//256,0),f"Media {usage}")
-        return f"Fn + {key}   →   {name}"
+    def fn_hint_text(self):
+        if not self.device.port:
+            return "Connect your VEGA108 to test Fn shortcuts."
+        choices=sorted({i for group in self.fn_outputs.values() for i in group if 1<=i<=12})
+        if choices:
+            return "Test Fn   ·   Hold Fn and tap any of these keys:   "+"   ".join(f"F{i}" for i in choices)
+        if self.fn_outputs:
+            return "Test Fn   ·   Hold Fn and tap a key with a distinct Fn assignment."
+        return "Choose the Fn layer to test shortcuts that share a standard output."
+
+    def test_fn(self,signal):
+        if signal in self.held:
+            return
+        partners=self.fn_outputs[signal]
+        self.tested.add(85)
+        prefix="Fn layer" if signal in self.fn_shared else "Fn detected"
+        if len(partners)==1:
+            partner=partners[0]
+            self.tested.add(partner)
+            self.held[signal]=partner
+            self.down.add(partner)
+            if signal[0]==3:
+                usage=signal[1]
+                name=self.lookup.get((3,usage%256,usage//256,0),MEDIA_NAMES.get(usage,f"Media {usage}"))
+            else:
+                name=self.codes.get(signal[1],"Keyboard key")
+            detail=f"Fn + F{partner}   →   {name}" if 1<=partner<=12 else name
+        else:
+            # A distinct layer may still have multiple keys with the same output.
+            detail="Multiple Fn shortcuts share this output."
+        self.count.configure(text=self.test_count())
+        self.note(f"{prefix}   ·   {detail}")
+        self.draw()
 
     def test_signal(self,signal,on):
         if not on:
@@ -249,6 +292,9 @@ class KeyTest:
             if signal!=(2,70):  # Print Screen may arrive as key-up only.
                 return
         elif signal in self.held:
+            return
+        if on and signal[0]==2 and signal in self.fn_outputs:
+            self.test_fn(signal)
             return
         targets=self.targets.get(signal,[])
         if signal[0]==2 and signal[1]<224:
@@ -264,5 +310,5 @@ class KeyTest:
             self.held[signal]=i
             self.down.add(i)
         self.tested.add(i)
-        self.count.configure(text=f"{len(self.tested)} / 108 keys detected")
+        self.count.configure(text=self.test_count())
         self.draw()

@@ -713,16 +713,11 @@ class Studio(WindowsFeatures,Editor,KeyTest):
         for layer,name in enumerate(("Standard","Fn")):
             btn(self.actions,name,lambda layer=layer:switch(layer),layer==self.layer)
         btn(self.actions,"Clear test",reset)
-        self.count=text(line(self.panel),f"{len(self.tested)} / 108 keys detected",ACC,14,True)
-        text(line(self.panel),"Solid green = held    ·    Green text = detected    ·    Press keys while this window is active.",SUB)
-        hint="Connect the keyboard to check Fn combinations."
-        if self.fn_outputs:
-            hint=("Fn detected via combination" if 85 in self.tested else "Test Fn on either layer")
-            hint+="   ·   "+self.fn_description(next(iter(self.fn_outputs)))
-        elif self.device.port:
-            hint="No unique Fn media shortcut found in the saved layers."
-        self.fn_hint=text(line(self.panel),hint,ACC,11,True)
-        text(line(self.panel),"Fn alone may send no signal. A matching shortcut marks Fn in green. Windows may open the assigned app.",SUB)
+        self.count=text(line(self.panel),self.test_count(),ACC,14,True)
+        text(line(self.panel),"Solid green = held    ·    Green text = checked    ·    Press keys while this window is active.",SUB)
+        row=line(self.panel)
+        self.fn_hint=text(row,self.fn_hint_text(),ACC,11,True)
+        text(line(self.panel),"Use Windows mode. Shared shortcuts need the Fn layer. Battery and lighting controls may send no key signal.",SUB)
         if self.maps[self.layer]:
             text(line(self.panel),"Pending edits are shown. Apply the layer in Key mapping before testing.",ACC)
         if not self.input_reader.active:
@@ -758,7 +753,15 @@ class Studio(WindowsFeatures,Editor,KeyTest):
                 # Tk may label both keys Return. Only process the raw event.
                 return "break"
             if vk in MEDIA_VK:
-                self.test_signal((3,MEDIA_VK[vk]),on)
+                signal=(3,MEDIA_VK[vk])
+                # Use the identified raw device for Fn when available.
+                if signal in self.fn_outputs:
+                    if self.input_reader.active:
+                        return "break"
+                    if on:
+                        self.test_fn(signal)
+                        return "break"
+                self.test_signal(signal,on)
             elif code is not None:
                 if not on and vk==16 and (2,code) not in self.held:
                     other=229 if code==225 else 225
