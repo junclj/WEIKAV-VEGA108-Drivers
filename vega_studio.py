@@ -19,6 +19,7 @@ from vega_widgets import *
 from vega_windows import WindowsFeatures, first_instance
 from vega_editor import Editor
 from vega_lighting import lighting_page
+from vega_keytest import KeyTest, MEDIA_VK
 from vega_manual import manual_page
 from vega_updates import check_firmware, version
 PAGES=["Key mapping","Macros","Lighting","Advanced keys","Clock & status","LCD Display","Lock notifications","Key test","User Manual","Settings"]
@@ -49,10 +50,10 @@ SHORTCUTS={
 }
 
 def label(k):
-    return {13:"Vol +",14:"Vol −",15:"Mute",96:"Calc",27:"-",86:"Menu",83:"Space",29:"Num",
+    return {13:"Vol −",14:"Vol +",15:"Mute",96:"This PC",27:"-",86:"Menu",83:"Space",29:"Num Lock",
             95:"Enter"}.get(k["value"],k["name"].removeprefix("Num ").split()[0])
 
-class Studio(WindowsFeatures,Editor):
+class Studio(WindowsFeatures,Editor,KeyTest):
     def __init__(self,root,home=HOME):
         self.root,self.home=root,home
         self.show_on_launch=root.state()!="withdrawn"
@@ -124,7 +125,7 @@ class Studio(WindowsFeatures,Editor):
         self.custom_color=False
         self.cfg=json.loads((HERE/f"VEGA108-{mode}.json").read_text("utf8"))
         self.keys={k["value"]:k for row in self.cfg["keyList"] for k in row}
-        self.names={i:("Num "+label(k) if k["name"].startswith("Num ") else label(k)) for i,k in self.keys.items()}
+        self.names={i:(k["name"] if k["name"].startswith("Num ") else label(k)) for i,k in self.keys.items()}
         self.codes={k["keyCode"]:self.names[i] for i,k in self.keys.items() if k["keyCode"] and i!=85}
         self.groups={}
         for n,name in self.codes.items():
@@ -242,6 +243,7 @@ class Studio(WindowsFeatures,Editor):
     def close(self):
         if not self.busy:
             self.release_keyboard()
+            self.stop_test()
             self.stop_windows()
             self.pool.shutdown(wait=False)
             self.root.destroy()
@@ -258,6 +260,7 @@ class Studio(WindowsFeatures,Editor):
             self.run(lambda:self.device.open(self.cfg),self.connected)
 
     def render(self,page=None):
+        self.stop_test()
         self.stash_editor()
         self.recording=False
         if page:
@@ -267,6 +270,8 @@ class Studio(WindowsFeatures,Editor):
         refresh=page is not None or not self.device.port
         if refresh:
             self.page_loaded=False
+        if self.page=="Key test":
+            self.prepare_test()
         sidebar_menu(self,PAGES)
         for area in (self.connection,self.header,self.panel):
             clear(area)
@@ -360,13 +365,16 @@ class Studio(WindowsFeatures,Editor):
                 name=label(k)
                 fill="#323945" if width==1 and row else "#262c36"
                 fg,edge=FG,"#424b59"
-                if self.page==PAGES[0]:
+                if self.page in (PAGES[0],"Key test"):
                     v=self.assignment(i)
                     if v is not None:
-                        fg=ACC
+                        if self.page==PAGES[0]:
+                            fg=ACC
                         name=self.describe(v)
-                        if len(name)>7:
-                            name=name[:6]+"…"
+                if name in ("Num Lock","Num Enter"):
+                    name=name.replace(" ","\n")
+                elif len(name)>7:
+                    name=name[:6]+"…"
                 if self.page=="Key test" and i in self.tested:
                     fg=ACC
                 if (self.page in (PAGES[0],"Advanced keys","Macros") and i==self.selected or
@@ -374,7 +382,9 @@ class Studio(WindowsFeatures,Editor):
                     fg,edge,fill=BG,ACC,ACC
                 cv.create_rectangle(a,b+3,c,d+3,fill="#0c0e11",outline="")
                 cv.create_rectangle(a,b,c,d,fill=fill,outline=edge)
-                cv.create_text((a+c)/2,(b+d)/2,text=name,fill=fg,font=("Segoe UI",-max(9,int(min(unit*.25,(c-a)*1.55/max(1,len(name))))),"bold"))
+                chars=max(map(len,name.splitlines()),default=1)
+                size=max(9,int(min(unit*.25,(c-a)*1.55/chars)))
+                cv.create_text((a+c)/2,(b+d)/2,text=name,justify="center",fill=fg,font=("Segoe UI",-size,"bold"))
 
     def select(self,e):
         for a,b,c,d,i in self.rects:
@@ -384,6 +394,8 @@ class Studio(WindowsFeatures,Editor):
                 break
 
     def assignment(self,i):
+        if i==85:
+            return (2,0,175,0)
         if i in self.maps[self.layer]:
             return self.maps[self.layer][i]
         current=self.device.layers[self.layer]
@@ -393,6 +405,8 @@ class Studio(WindowsFeatures,Editor):
     def describe(self,v):
         if v is None:
             return "Default"
+        if v==(2,0,175,0):
+            return "Fn"
         if v in SHORTCUTS:
             return SHORTCUTS[v][1].replace(" ","")
         t,a,b,c=v
@@ -693,13 +707,33 @@ class Studio(WindowsFeatures,Editor):
             self.tested.clear()
             self.down.clear()
             self.render()
+        def switch(layer):
+            self.layer=layer
+            self.render()
+        for layer,name in enumerate(("Standard","Fn")):
+            btn(self.actions,name,lambda layer=layer:switch(layer),layer==self.layer)
         btn(self.actions,"Clear test",reset)
         self.count=text(line(self.panel),f"{len(self.tested)} / 108 keys detected",ACC,14,True)
-        text(line(self.panel),"Press keys in this window. Fn, system shortcuts and media keys may be intercepted by firmware or Windows.",SUB)
+        text(line(self.panel),"Solid green = held    ·    Green text = detected    ·    Press keys while this window is active.",SUB)
+        hint="Connect the keyboard to check Fn combinations."
+        if self.fn_outputs:
+            hint=("Fn detected via combination" if 85 in self.tested else "Test Fn on either layer")
+            hint+="   ·   "+self.fn_description(next(iter(self.fn_outputs)))
+        elif self.device.port:
+            hint="No unique Fn media shortcut found in the saved layers."
+        self.fn_hint=text(line(self.panel),hint,ACC,11,True)
+        text(line(self.panel),"Fn alone may send no signal. A matching shortcut marks Fn in green. Windows may open the assigned app.",SUB)
+        if self.maps[self.layer]:
+            text(line(self.panel),"Pending edits are shown. Apply the layer in Key mapping before testing.",ACC)
+        if not self.input_reader.active:
+            text(line(self.panel),"Windows input unavailable. Some media keys may not be detected.",SUB)
         self.root.focus_set()
 
     def blur(self,e):
         if e.widget==self.root:
+            if self.input_reader:
+                self.drain_test()
+                self.held.clear()
             self.down.clear()
             if self.recording:
                 self.finish_recording()
@@ -713,13 +747,23 @@ class Studio(WindowsFeatures,Editor):
         vk=e.keycode
         special={27:41,8:42,9:43,13:40,20:57,32:44,44:70,145:71,19:72,45:73,36:74,33:75,46:76,35:77,
             34:78,39:79,37:80,40:81,38:82,144:83,111:84,106:85,109:86,107:87,110:99,93:101,
-            16:225,17:224,18:226,91:227,92:231,189:45,187:46,219:47,221:48,220:49,186:51,222:52,
+            160:225,161:229,162:224,163:228,164:226,165:230,16:225,17:224,18:226,91:227,92:231,189:45,187:46,219:47,221:48,220:49,186:51,222:52,
             192:53,188:54,190:55,191:56,48:39,96:98}
         code={"Shift_R":229,"Control_R":228,"Alt_R":230,"KP_Enter":88}.get(e.keysym,special.get(vk))
         for start,end,base in [(65,90,4),(49,57,30),(112,123,58),(97,105,89)]:
             if start<=vk<=end:
                 code=base+vk-start
-        i={175:13,174:14,173:15,183:96}.get(vk,next((i for i,k in self.keys.items() if k["keyCode"]==code),None))
+        if self.page=="Key test":
+            if vk in MEDIA_VK:
+                self.test_signal((3,MEDIA_VK[vk]),on)
+            elif code is not None:
+                if not on and vk==16 and (2,code) not in self.held:
+                    other=229 if code==225 else 225
+                    if (2,other) in self.held:
+                        code=other
+                self.test_signal((2,code),on)
+            return "break"
+        i=next((i for i,k in self.keys.items() if k["keyCode"]==code),None)
         if i is None or bool(on)==(i in self.down):
             return "break"
         self.down.symmetric_difference_update([i])
@@ -733,10 +777,6 @@ class Studio(WindowsFeatures,Editor):
             if len(self.events)>=120:
                 self.finish_recording()
                 self.note("Recording stopped at 120 events.")
-        elif self.page=="Key test":
-            self.tested.add(i)
-            self.count.configure(text=f"{len(self.tested)} / 108 keys detected")
-            self.draw()
         return "break"
 
 if __name__=="__main__" and first_instance():
