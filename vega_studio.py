@@ -754,6 +754,9 @@ class Studio(WindowsFeatures,Editor,KeyTest):
             if start<=vk<=end:
                 code=base+vk-start
         if self.page=="Key test":
+            if vk==13 and self.input_reader and self.input_reader.active:
+                # Tk may label both keys Return. Only process the raw event.
+                return "break"
             if vk in MEDIA_VK:
                 self.test_signal((3,MEDIA_VK[vk]),on)
             elif code is not None:

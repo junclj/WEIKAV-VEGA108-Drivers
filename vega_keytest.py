@@ -117,14 +117,23 @@ class TestInput:
         info=Header.from_buffer(data)
         packet=data.raw[header:]
         if info.kind==1:
-            scan,flags,_,vk=struct.unpack_from("<4H",packet)
-            if vk==44:
-                self.events.append(((2,70),not flags&1))
-            elif vk in (16,160,161) and scan in (42,54):
-                self.events.append(((2,229 if scan==54 else 225),not flags&1))
+            self.keyboard_packet(packet)
         elif info.kind==2:
             for usages in consumer_usages(info.device,packet):
                 self.events.append((None,usages,source_ids(info.device)))
+
+    def keyboard_packet(self,packet):
+        scan,flags,_,vk=struct.unpack_from("<4H",packet)
+        if vk==13:
+            # Both Enter keys use VK_RETURN. Only keypad Enter has RI_KEY_E0.
+            usage=88 if flags&2 else 40
+        elif vk==44:
+            usage=70
+        elif vk in (16,160,161) and scan in (42,54):
+            usage=229 if scan==54 else 225
+        else:
+            return
+        self.events.append(((2,usage),not flags&1))
 
 class KeyTest:
     input_reader=None

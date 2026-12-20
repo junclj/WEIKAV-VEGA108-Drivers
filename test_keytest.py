@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 import sys
+import struct
 import tkinter as tk
 from vega_studio import Studio
 from vega_device import PRODUCTS,candidates
@@ -40,6 +41,24 @@ with TemporaryDirectory() as tmp,patch("vega_windows.enabled_at_login",return_va
     app.render("Key test")
     assert labels()==mapping
     assert app.input_reader.active
+    def enter(flags):
+        # Simulate the ambiguous Tk event and its precise Windows counterpart.
+        press(13,int(not flags&1),"Return")
+        app.input_reader.keyboard_packet(struct.pack("<4HII",28,flags,0,13,0,0))
+        app.drain_test()
+    enter(2)
+    assert app.down==app.tested=={95}
+    enter(0)
+    assert app.down==app.tested=={76,95}
+    enter(3)
+    assert app.down=={76}
+    enter(1)
+    assert not app.down
+    app.tested=set(app.keys)-{95}
+    enter(2)
+    enter(3)
+    assert not app.down and app.count["text"]=="108 / 108 keys detected"
+    app.tested.clear()
     press(16,1,"Shift_R")
     assert app.down=={75}
     press(16,0,"Shift_L")
