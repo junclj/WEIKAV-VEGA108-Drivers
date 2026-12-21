@@ -510,30 +510,8 @@ html:not(.js) .offline{margin-left:0}
 @media(min-width:651px) and (max-width:1100px){.tabs{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:650px){.tabs{grid-template-columns:repeat(2,1fr)}.tabs button{min-width:0;font-size:.85rem;gap:5px}}
 
-.deviceStrip{border-block:1px solid #293239;background:#0d1217}
-.deviceStrip .wrap{display:grid;grid-template-columns:26% 1fr 1fr;align-items:center;gap:4%;padding-block:26px}
-.deviceIntro{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}.deviceIntro a{display:inline-flex;align-items:center;gap:8px;font-weight:600}.deviceIntro [aria-hidden]{color:var(--accent)}
-.guideLink{display:flex;gap:18px;align-items:center;padding:6px 0 6px clamp(14px,3vw,48px);border-left:1px solid #303941}
-.guideLink svg{width:34px;height:34px;flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.guideLink strong,.guideLink small{display:block}
-.guideLink strong{font:700 1.25rem/1.45 var(--head)}
-.guideLink small{color:var(--sub);font-size:.91rem}
-.guideLink>span:last-child{margin-left:auto;font-size:1.2rem;color:var(--sub)}
-.deviceStrip a:hover,.deviceStrip a:hover>span:last-child{color:var(--accent)}
 .faq details[id]{scroll-margin-top:110px}
 .faq details:target summary{color:var(--accent)}
-@media(max-width:850px){
-.deviceStrip .wrap{grid-template-columns:1fr 1fr;gap:12px 24px;padding-block:20px}
-.deviceIntro{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
-.deviceIntro a{margin:0;font-size:.9rem}
-.guideLink{padding:14px 0 0;border:0;border-top:1px solid #303941;gap:12px}
-.guideLink strong{font-size:1.08rem}
-.guideLink small{font-size:.85rem}
-}
-@media(max-width:580px){
-.deviceStrip .wrap{grid-template-columns:1fr}
-.guideLink svg{width:29px;height:29px}
-}
 </style>
 </head>
 <body id="top">
@@ -582,21 +560,6 @@ html:not(.js) .offline{margin-left:0}
 </figcaption>
 
 </figure></div></section>
-<aside class="deviceStrip" aria-label="Device settings / 设备设置">
-<div class="wrap">
-<div class="deviceIntro">
-<a href="#tour" id="showLighting"><span lang="en">ARGB lighting</span><span lang="zh-Hans">ARGB 灯光</span> <span aria-hidden="true">↘</span></a>
-<a href="#tour" id="showSettings"><span lang="en">Settings</span><span lang="zh-Hans">设备设置</span> <span aria-hidden="true">↘</span></a>
-</div>
-<a class="guideLink" href="#rate-guide">
-<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 24a14 14 0 1 1 26 0M16 18l8-8M6 17h2M16 5v3M24 17h2"/><circle cx="16" cy="18" r="2"/></svg>
-<span><strong><span lang="en">Polling rate</span><span lang="zh-Hans">回报率</span></strong><small>1000 &nbsp; / &nbsp; 4000 &nbsp; / &nbsp; 8000 Hz</small></span><span aria-hidden="true">↓</span>
-</a>
-<a class="guideLink" href="#firmware-guide">
-<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M12 3v4m8-4v4M12 25v4m8-4v4M3 12h4m-4 8h4m18-8h4m-4 8h4M12 16l3 3 5-6"/></svg>
-<span><strong><span lang="en">Firmware check</span><span lang="zh-Hans">固件检查</span></strong><small><span lang="en">Check the connected model</span><span lang="zh-Hans">按当前连接的型号查询</span></small></span><span aria-hidden="true">↓</span>
-</a>
-</div></aside>
 <section id="tour" class="block tour"><div class="wrap">
 <div class="sectionHead"><div><span class="kicker">VEGA Studio</span><h2><span lang="en">Explore all 10 screens</span><span lang="zh-Hans">浏览全部 10 个页面</span></h2></div>
 <div class="control jsOnly"><span class="counter">01 / 10</span><button data-move="-1" aria-label="Previous / 上一张"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button data-move="1" aria-label="Next / 下一张"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
@@ -704,19 +667,19 @@ html:not(.js) .offline{margin-left:0}
 <section class="block wrap faq" id="faq" aria-labelledby="faqTitle">
 <div><h2 id="faqTitle"><span lang="en">Common questions</span><span lang="zh-Hans">常见问题</span></h2><a href="https://github.com/junclj/WEIKAV-VEGA108-Drivers/blob/main/VEGA%20Studio%20Desktop.md"><span lang="en">Read the desktop guide</span><span lang="zh-Hans">查看桌面版指南</span></a></div>
 <div>
-<details><summary><span lang="en">When does Studio read my keyboard settings?</span><span lang="zh-Hans">什么时候会自动读取键盘设置？</span></summary><p><span lang="en">While connected, opening Settings or ARGB lighting loads the values saved on your keyboard. Apply changes before leaving either page. Reopening it replaces unsaved edits.</span><span lang="zh-Hans">连接键盘后，每次进入 Settings 或 ARGB lighting 都会自动读取键盘中保存的值。请在离开页面前应用修改，以免再次进入时覆盖未保存的更改。</span></p></details>
-<details id="rate-guide"><summary><span lang="en">How do I change the polling rate?</span><span lang="zh-Hans">如何修改键盘回报率？</span></summary><p><span lang="en">Connect over USB or 2.4 GHz and close the web driver. Open Settings to load the current rate automatically. Select 1000, 4000 or 8000 Hz, then confirm <strong>Apply device settings</strong>. Studio reconnects and checks the saved value. Actual report frequency requires a separate measurement.</span><span lang="zh-Hans">通过 USB 或 2.4G 连接键盘，关闭网页驱动。进入 Settings 后自动读取当前回报率。选择 1000、4000 或 8000 Hz，再点击 <strong>Apply device settings</strong> 并确认。软件会重连并核对已保存的档位。实际每秒上报次数需要另外测量。</span></p></details>
-<details id="firmware-guide"><summary><span lang="en">How do I check for keyboard firmware updates?</span><span lang="zh-Hans">怎样检查键盘固件更新？</span></summary><p><span lang="en">In <strong>Settings → Firmware</strong>, select <strong>Check for updates</strong>. Studio queries WEIKAV for your model and connection. An empty result means the latest version is unknown. If an update is available, disconnect Studio and open <a href="https://weikav.driveall.cn/custom-keys">the official driver</a> to install it.</span><span lang="zh-Hans">在 <strong>Settings → Firmware</strong> 中点击 <strong>Check for updates</strong>。软件会根据型号和连接方式查询维咖的固件目录。如果没有匹配记录，就无法确认是否为最新版。发现新版后，请先在 Studio 断开连接，再前往<a href="https://weikav.driveall.cn/custom-keys">官方驱动</a>安装。</span></p></details>
-<details><summary><span lang="en">Which version will I download?</span><span lang="zh-Hans">下载的是哪个版本？</span></summary><p><span lang="en">The download button opens the latest GitHub release. Check the release tag and notes there.</span><span lang="zh-Hans">下载按钮会打开 GitHub 最新发布页，具体版本请查看页面上的标签与更新说明。</span></p></details>
 <details><summary><span lang="en">Is VEGA Studio an official WEIKAV driver?</span><span lang="zh-Hans">这是维咖官方驱动吗？</span></summary>
 <p><span lang="en">VEGA Studio is an independent Windows app by junclj for the WEIKAV VEGA108. Use the <a href="https://weikav.com/waikv-software/">official WEIKAV tools</a> to install firmware or reset the keyboard.</span><span lang="zh-Hans">VEGA Studio 是 junclj 为维咖 VEGA108 独立开发的第三方 Windows 软件。安装固件或恢复出厂设置时，请使用<a href="https://weikav.com/waikv-software/">维咖官方工具</a>。</span></p></details>
-<details><summary><span lang="en">How do I play a GIF on the LCD?</span><span lang="zh-Hans">如何让键盘播放 GIF？</span></summary><p><span lang="en">Connect a USB data cable and press Fn + T. In LCD Display, open a GIF, check the preview and confirm Upload to LCD. Keep the cable connected until the transfer finishes. Press Fn + Num 3 to view the animation. Fn + Num 4 toggles the screen.</span><span lang="zh-Hans">连接 USB 数据线并按 Fn + T。在 LCD Display 中打开 GIF，预览后确认 Upload to LCD。传输完成前请勿拔线。按 Fn + 小键盘 3 显示动画，按 Fn + 小键盘 4 开关屏幕。</span></p></details>
-<details><summary><span lang="en">Where can I find the Fn shortcuts?</span><span lang="zh-Hans">在哪里查看 Fn 快捷键？</span></summary><p><span lang="en">Open User Manual in VEGA Studio. Search for a key or a function such as battery. Tap Fn + R for 2.4 GHz. Hold it for three seconds only when pairing the receiver.</span><span lang="zh-Hans">打开 VEGA Studio 的 User Manual，输入键名或 battery 等英文关键词搜索。短按 Fn + R 切换到 2.4G，重新配对接收器时才需要长按 3 秒。</span></p></details>
-<details><summary><span lang="en">Why can’t Studio find my keyboard?</span><span lang="zh-Hans">为什么软件找不到键盘？</span></summary><p><span lang="en">Check that the keyboard is in USB or 2.4 GHz mode. Close the web driver and other utilities. If you selected Disconnect earlier, resume automatic connection in Settings.</span><span lang="zh-Hans">请确认键盘处于 USB 或 2.4 GHz 模式，关闭网页驱动和其他设置软件。如果之前点击过 Disconnect，请在 Settings 中恢复自动连接。</span></p></details>
-<details><summary><span lang="en">Does the app support Bluetooth configuration?</span><span lang="zh-Hans">可以通过蓝牙设置键盘吗？</span></summary><p><span lang="en">Studio uses USB or the 2.4 GHz receiver for configuration. If you normally type over Bluetooth, switch to one of those modes before opening Studio.</span><span lang="zh-Hans">Studio 通过 USB 或 2.4 GHz 接收器配置键盘。平时使用蓝牙打字的话，请先切换到这两种模式之一，再打开软件。</span></p></details>
-<details id="restore-guide"><summary><span lang="en">Will Studio remember my window?</span><span lang="zh-Hans">重新打开后能回到上次的页面吗？</span></summary><p><span lang="en">Studio restores your last page, window position, size and maximized state. If you unplug a monitor, the window moves back onto an available screen.</span><span lang="zh-Hans">会。软件会记住上次打开的页面、窗口位置、大小和最大化状态。拔掉外接显示器后，窗口会移回可用屏幕。</span></p></details>
+<details><summary><span lang="en">Which version will I download?</span><span lang="zh-Hans">下载的是哪个版本？</span></summary><p><span lang="en">The download button opens the latest GitHub release. Check the release tag and notes there.</span><span lang="zh-Hans">下载按钮会打开 GitHub 最新发布页，具体版本请查看页面上的标签与更新说明。</span></p></details>
 <details><summary><span lang="en">Does changing the site language change the app?</span><span lang="zh-Hans">网站切换中文后，软件也会变成中文吗？</span></summary><p><span lang="en">The website is available in English and Simplified Chinese. The Windows app uses English. The Chinese quick start keeps the English menu names so you can find each setting.</span><span lang="zh-Hans">网站支持英文和简体中文切换。Windows 软件界面使用英文，中文教程保留了菜单的英文名称，方便你在软件里找到对应设置。</span></p></details>
+<details><summary><span lang="en">Does the app support Bluetooth configuration?</span><span lang="zh-Hans">可以通过蓝牙设置键盘吗？</span></summary><p><span lang="en">Studio uses USB or the 2.4 GHz receiver for configuration. If you normally type over Bluetooth, switch to one of those modes before opening Studio.</span><span lang="zh-Hans">Studio 通过 USB 或 2.4 GHz 接收器配置键盘。平时使用蓝牙打字的话，请先切换到这两种模式之一，再打开软件。</span></p></details>
+<details><summary><span lang="en">Where can I find the Fn shortcuts?</span><span lang="zh-Hans">在哪里查看 Fn 快捷键？</span></summary><p><span lang="en">Open User Manual in VEGA Studio. Search for a key or a function such as battery. Tap Fn + R for 2.4 GHz. Hold it for three seconds only when pairing the receiver.</span><span lang="zh-Hans">打开 VEGA Studio 的 User Manual，输入键名或 battery 等英文关键词搜索。短按 Fn + R 切换到 2.4G，重新配对接收器时才需要长按 3 秒。</span></p></details>
+<details><summary><span lang="en">When does Studio read my keyboard settings?</span><span lang="zh-Hans">什么时候会自动读取键盘设置？</span></summary><p><span lang="en">While connected, opening Settings or ARGB lighting loads the values saved on your keyboard. Apply changes before leaving either page. Reopening it replaces unsaved edits.</span><span lang="zh-Hans">连接键盘后，每次进入 Settings 或 ARGB lighting 都会自动读取键盘中保存的值。请在离开页面前应用修改，以免再次进入时覆盖未保存的更改。</span></p></details>
+<details id="restore-guide"><summary><span lang="en">Will Studio remember my window?</span><span lang="zh-Hans">重新打开后能回到上次的页面吗？</span></summary><p><span lang="en">Studio restores your last page, window position, size and maximized state. If you unplug a monitor, the window moves back onto an available screen.</span><span lang="zh-Hans">会。软件会记住上次打开的页面、窗口位置、大小和最大化状态。拔掉外接显示器后，窗口会移回可用屏幕。</span></p></details>
+<details id="rate-guide"><summary><span lang="en">How do I change the polling rate?</span><span lang="zh-Hans">如何修改键盘回报率？</span></summary><p><span lang="en">Connect over USB or 2.4 GHz and close the web driver. Open Settings to load the current rate automatically. Select 1000, 4000 or 8000 Hz, then confirm <strong>Apply device settings</strong>. Studio reconnects and checks the saved value. Actual report frequency requires a separate measurement.</span><span lang="zh-Hans">通过 USB 或 2.4G 连接键盘，关闭网页驱动。进入 Settings 后自动读取当前回报率。选择 1000、4000 或 8000 Hz，再点击 <strong>Apply device settings</strong> 并确认。软件会重连并核对已保存的档位。实际每秒上报次数需要另外测量。</span></p></details>
+<details><summary><span lang="en">How do I play a GIF on the LCD?</span><span lang="zh-Hans">如何让键盘播放 GIF？</span></summary><p><span lang="en">Connect a USB data cable and press Fn + T. In LCD Display, open a GIF, check the preview and confirm Upload to LCD. Keep the cable connected until the transfer finishes. Press Fn + Num 3 to view the animation. Fn + Num 4 toggles the screen.</span><span lang="zh-Hans">连接 USB 数据线并按 Fn + T。在 LCD Display 中打开 GIF，预览后确认 Upload to LCD。传输完成前请勿拔线。按 Fn + 小键盘 3 显示动画，按 Fn + 小键盘 4 开关屏幕。</span></p></details>
+<details><summary><span lang="en">Why can’t Studio find my keyboard?</span><span lang="zh-Hans">为什么软件找不到键盘？</span></summary><p><span lang="en">Check that the keyboard is in USB or 2.4 GHz mode. Close the web driver and other utilities. If you selected Disconnect earlier, resume automatic connection in Settings.</span><span lang="zh-Hans">请确认键盘处于 USB 或 2.4 GHz 模式，关闭网页驱动和其他设置软件。如果之前点击过 Disconnect，请在 Settings 中恢复自动连接。</span></p></details>
 <details><summary><span lang="en">What does an exported profile save?</span><span lang="zh-Hans">导出的配置文件包含哪些内容？</span></summary><p><span lang="en">A profile saves pending edits, local macros and preferences. Importing one leaves the keyboard’s polling rate unchanged. It covers only part of your keyboard configuration. Keep a separate record of any existing bindings you may want to restore.</span><span lang="zh-Hans">配置文件保存待应用的修改、本地宏和偏好设置。导入配置不会更改键盘回报率。改键前建议另外记录你想保留的原有键位。</span></p></details>
+<details id="firmware-guide"><summary><span lang="en">How do I check for keyboard firmware updates?</span><span lang="zh-Hans">怎样检查键盘固件更新？</span></summary><p><span lang="en">In <strong>Settings → Firmware</strong>, select <strong>Check for updates</strong>. Studio queries WEIKAV for your model and connection. An empty result means the latest version is unknown. If an update is available, disconnect Studio and open <a href="https://weikav.driveall.cn/custom-keys">the official driver</a> to install it.</span><span lang="zh-Hans">在 <strong>Settings → Firmware</strong> 中点击 <strong>Check for updates</strong>。软件会根据型号和连接方式查询维咖的固件目录。如果没有匹配记录，就无法确认是否为最新版。发现新版后，请先在 Studio 断开连接，再前往<a href="https://weikav.driveall.cn/custom-keys">官方驱动</a>安装。</span></p></details>
 </div>
 </section>
 </main>
@@ -836,13 +799,10 @@ document.addEventListener('keydown',e=>{
  }
 });
 showPage(0,false);
-one('#showLighting').onclick=()=>showPage(2);
-one('#showSettings').onclick=()=>showPage(9);
 function openGuide(){
  const target=document.getElementById(location.hash.slice(1));
  if(target?.matches('.faq details'))target.open=true;
 }
-all('.guideLink').forEach(link=>link.onclick=()=>{document.getElementById(link.hash.slice(1)).open=true});
 window.addEventListener('hashchange',openGuide);
 openGuide();
 
