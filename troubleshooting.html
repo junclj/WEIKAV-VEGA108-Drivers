@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WEIKAV VEGA108 troubleshooting | USB, 2.4 GHz, ARGB and LCD</title>
+<meta name="description" content="Fix a VEGA108 that types but is not detected by VEGA Studio. Check USB and receiver modes, unsaved lighting, polling rate, firmware and LCD uploads.">
+<meta name="theme-color" content="#0a0d11">
+<link rel="canonical" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html">
+<link rel="alternate" hreflang="en" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting-zh.html">
+<link rel="alternate" hreflang="x-default" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="WEIKAV VEGA108 troubleshooting | USB, 2.4 GHz, ARGB and LCD">
+<meta property="og:description" content="Fix a VEGA108 that types but is not detected by VEGA Studio. Check USB and receiver modes, unsaved lighting, polling rate, firmware and LCD uploads.">
+<meta property="og:url" content="https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html">
+<meta property="og:site_name" content="VEGA Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://junclj.github.io/WEIKAV-VEGA108-Drivers/assets/vs-settings-c9fd9bf9.png">
+<meta property="og:image:alt" content="VEGA Studio for WEIKAV VEGA108">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="WEIKAV VEGA108 troubleshooting | USB, 2.4 GHz, ARGB and LCD">
+<meta name="twitter:description" content="Fix a VEGA108 that types but is not detected by VEGA Studio. Check USB and receiver modes, unsaved lighting, polling rate, firmware and LCD uploads.">
+<meta name="twitter:image" content="https://junclj.github.io/WEIKAV-VEGA108-Drivers/assets/vs-settings-c9fd9bf9.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20256%20256%22%20aria-hidden%3D%22true%22%3E%0A%0A%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%22248%22%20height%3D%22248%22%20rx%3D%2257%22%20fill%3D%22%2310151B%22%2F%3E%0A%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%22236%22%20height%3D%22236%22%20rx%3D%2251%22%20fill%3D%22%2346533E%22%2F%3E%0A%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%22236%22%20height%3D%22222%22%20rx%3D%2251%22%20fill%3D%22%2359616B%22%2F%3E%0A%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%22228%22%20height%3D%22214%22%20rx%3D%2247%22%20fill%3D%22%23192028%22%2F%3E%0A%3Cpolygon%20points%3D%2234%2C62%2085%2C62%20128%2C154%20171%2C62%20222%2C62%20153%2C201%20103%2C201%22%20fill%3D%22%23BAF57B%22%2F%3E%0A%3Cpolygon%20points%3D%22128%2C32%20137%2C59%20161%2C69%20137%2C79%20128%2C106%20119%2C79%2095%2C69%20119%2C59%22%20fill%3D%22%23F3FFE6%22%2F%3E%0A%3C%2Fsvg%3E%0A">
+<link rel="stylesheet" href="assets/vs-design-407f9e96.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html#page",
+  "url": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html",
+  "inLanguage": "en",
+  "name": "WEIKAV VEGA108 troubleshooting | USB, 2.4 GHz, ARGB and LCD",
+  "description": "Fix a VEGA108 that types but is not detected by VEGA Studio. Check USB and receiver modes, unsaved lighting, polling rate, firmware and LCD uploads.",
+  "image": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/assets/vs-settings-c9fd9bf9.png",
+  "author": {
+    "@type": "Person",
+    "name": "junclj",
+    "url": "https://github.com/junclj"
+  },
+  "headline": "WEIKAV VEGA108 troubleshooting | USB, 2.4 GHz, ARGB and LCD",
+  "isPartOf": {
+    "@type": "WebSite",
+    "url": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/",
+    "name": "VEGA Studio"
+  },
+  "about": {
+    "@id": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/#software"
+  }
+}
+</script>
+</head>
+<body>
+<header><div class="wrap flex"><a class="brand" href="./" aria-label="VEGA Studio"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">
+
+<rect x="4" y="4" width="248" height="248" rx="57" fill="#10151B"/>
+<rect x="10" y="10" width="236" height="236" rx="51" fill="#46533E"/>
+<rect x="10" y="10" width="236" height="222" rx="51" fill="#59616B"/>
+<rect x="14" y="14" width="228" height="214" rx="47" fill="#192028"/>
+<polygon points="34,62 85,62 128,154 171,62 222,62 153,201 103,201" fill="#BAF57B"/>
+<polygon points="128,32 137,59 161,69 137,79 128,106 119,79 95,69 119,59" fill="#F3FFE6"/>
+</svg>
+ <strong>VEGA <span>Studio</span></strong></a><nav class="switch" aria-label="Language / 语言"><a href="troubleshooting.html" hreflang="en" aria-label="English" aria-current="page">EN</a><i></i><a href="troubleshooting-zh.html" hreflang="zh-Hans" aria-label="简体中文">中文</a></nav></div></header>
+<main class="guide">
+<div class="kicker">VEGA Studio &nbsp; / &nbsp; Troubleshooting</div>
+<h1>Troubleshoot your VEGA108</h1><p class="intro">Choose the symptom you see. For connection problems, test USB and the receiver separately so you can tell which one is working.</p>
+<div class="reading">
+<aside><strong>On this page</strong><nav><a href="#connection"><span>01</span>The keyboard types but Studio cannot find it</a>
+<a href="#lighting"><span>02</span>Lighting changes disappear</a>
+<a href="#lcd"><span>03</span>A GIF previews but will not play on the LCD</a>
+<a href="#rate"><span>04</span>The polling rate looks wrong</a>
+<a href="#firmware"><span>05</span>Firmware check returns no result</a>
+</nav>
+<a href="./" class="doc-back">← VEGA Studio home</a></aside>
+<article><section id="connection"><span class="num">01 / 05</span><h2>The keyboard types but Studio cannot find it</h2>
+<p>Start with the connection mode. A keyboard paired over Bluetooth can type normally while Studio cannot read its settings.</p>
+<p><strong>Test USB first.</strong> Close the WEIKAV web driver and other keyboard apps, unplug the receiver, connect a USB data cable and press <kbd>Fn</kbd> + <kbd>T</kbd>. Open <strong>Settings → Read settings</strong>. If necessary, resume automatic connection after a previous <strong>Disconnect</strong>.</p>
+<p><strong>Test the receiver separately.</strong> Unplug the cable, insert the receiver and tap <kbd>Fn</kbd> + <kbd>R</kbd>. If USB worked, but the receiver still fails, check the receiver pairing. Hold the combination for three seconds only to pair again.</p>
+</section>
+<section id="lighting"><span class="num">02 / 05</span><h2>Lighting changes disappear</h2>
+<p>Open <strong>ARGB lighting</strong> and wait for the keyboard values to load. Move the brightness slider and select <strong>Apply &amp; save lighting</strong> before leaving. Reopen the page to check the saved brightness.</p>
+<p><strong>Reset</strong> changes the values in the editor. The keyboard keeps its previous values until you apply the change.</p>
+</section>
+<section id="lcd"><span class="num">03 / 05</span><h2>A GIF previews but will not play on the LCD</h2>
+<p>The web preview stays in the browser. To send artwork to the keyboard, connect via USB, press <kbd>Fn</kbd> + <kbd>T</kbd> and open <strong>LCD Display</strong> in the Windows app. Preview your GIF at 150 × 128.</p>
+<p><strong>Upload to LCD</strong> replaces the current custom artwork. Keep a copy of the original file if you want to restore it. Leave the cable connected throughout the transfer.</p>
+<p>After upload, press <kbd>Fn</kbd> + <kbd>Num 3</kbd> to show the animation. If the screen is off, use <kbd>Fn</kbd> + <kbd>Num 4</kbd> to toggle it. Use the numeric keypad on the right.</p>
+<figure><a href="assets/vs-lcd-d186dfb3.png"><img src="assets/vs-lcd-d186dfb3.png" width="1322" height="942" loading="lazy" alt="Use the LCD Display screen in VEGA Studio to send artwork over USB."></a><figcaption>Use the LCD Display screen in VEGA Studio to send artwork over USB.</figcaption></figure></section>
+<section id="rate"><span class="num">04 / 05</span><h2>The polling rate looks wrong</h2>
+<p>In <strong>Settings</strong>, select <strong>Read settings</strong>. Choose 1000, 4000 or 8000 Hz, confirm <strong>Apply device settings</strong> and wait for Studio to reconnect. Check the saved rate again.</p>
+<p>This value is the keyboard’s configured rate. Measuring the number of reports actually sent per second requires a separate test.</p>
+</section>
+<section id="firmware"><span class="num">05 / 05</span><h2>Firmware check returns no result</h2>
+<p>Open <strong>Settings → Firmware → Check for updates</strong>. An empty response means Studio could not confirm the latest version for your model and connection. Check the model and connection mode before trying again.</p>
+<p>To install firmware, disconnect Studio and use the <a href="https://weikav.com/waikv-software/">official WEIKAV tools</a>. If you still need help, <a href="https://github.com/junclj/WEIKAV-VEGA108-Drivers/issues">report the issue on GitHub</a> with your Studio version, connection mode, what you tried and the exact message.</p>
+</section>
+</article>
+</div>
+<nav class="guide-links"><a href="./">← VEGA Studio home</a><a href="install.html">Windows setup →</a></nav>
+</main>
+<footer class="docFoot"><div class="wrap flex"><p>Independent Windows software by junclj</p><a href="https://github.com/junclj/WEIKAV-VEGA108-Drivers">GitHub ↗</a></div></footer>
+</body>
+</html>

@@ -6,6 +6,10 @@
 
 ## English
 
+[VEGA Studio home](https://junclj.github.io/WEIKAV-VEGA108-Drivers/) · [Windows setup](https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html) · [Troubleshooting](https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting.html) · [Download for Windows](https://github.com/junclj/WEIKAV-VEGA108-Drivers/releases/latest)
+
+In **Assets**, choose <code>VEGA.Studio.exe</code> for Windows. VEGA Studio is an independent configuration app for the WEIKAV VEGA108 keyboard.
+
 ### Windows desktop app
 
 Open `VEGA Studio.exe` to configure your WEIKAV VEGA108. The executable includes Python, the application icon and both keyboard definitions. The interface is in English.
@@ -71,6 +75,10 @@ node extract.cjs layout-classic-CYZ7q8Hg.js
 ---
 
 ## 简体中文
+
+[返回 VEGA Studio 首页](https://junclj.github.io/WEIKAV-VEGA108-Drivers/zh.html) · [Windows 安装教程](https://junclj.github.io/WEIKAV-VEGA108-Drivers/install-zh.html) · [故障排除](https://junclj.github.io/WEIKAV-VEGA108-Drivers/troubleshooting-zh.html) · [下载 Windows 版](https://github.com/junclj/WEIKAV-VEGA108-Drivers/releases/latest)
+
+请在 **Assets** 下选择 <code>VEGA.Studio.exe</code>。VEGA Studio 是为维咖 WEIKAV VEGA108 键盘开发的第三方 Windows 配置工具。
 
 进入 **Settings** 会自动读取设备设置和回报率，点击 **Read settings** 可刷新两者。选择 1000、4000 或 8000 Hz，点击 **Apply device settings** 并确认。更改回报率时，软件会重连并核对设备保存的档位，不测量实际每秒上报次数。
 

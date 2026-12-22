@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to set up WEIKAV VEGA108 on Windows | VEGA Studio</title>
+<meta name="description" content="Get VEGA.Studio.exe from GitHub Releases, connect your WEIKAV VEGA108 by USB or 2.4 GHz and verify your first lighting change on Windows.">
+<meta name="theme-color" content="#0a0d11">
+<link rel="canonical" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html">
+<link rel="alternate" hreflang="en" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html">
+<link rel="alternate" hreflang="zh-Hans" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/install-zh.html">
+<link rel="alternate" hreflang="x-default" href="https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to set up WEIKAV VEGA108 on Windows | VEGA Studio">
+<meta property="og:description" content="Get VEGA.Studio.exe from GitHub Releases, connect your WEIKAV VEGA108 by USB or 2.4 GHz and verify your first lighting change on Windows.">
+<meta property="og:url" content="https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html">
+<meta property="og:site_name" content="VEGA Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://junclj.github.io/WEIKAV-VEGA108-Drivers/assets/vs-argb-a5817747.png">
+<meta property="og:image:alt" content="VEGA Studio for WEIKAV VEGA108">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to set up WEIKAV VEGA108 on Windows | VEGA Studio">
+<meta name="twitter:description" content="Get VEGA.Studio.exe from GitHub Releases, connect your WEIKAV VEGA108 by USB or 2.4 GHz and verify your first lighting change on Windows.">
+<meta name="twitter:image" content="https://junclj.github.io/WEIKAV-VEGA108-Drivers/assets/vs-argb-a5817747.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20256%20256%22%20aria-hidden%3D%22true%22%3E%0A%0A%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%22248%22%20height%3D%22248%22%20rx%3D%2257%22%20fill%3D%22%2310151B%22%2F%3E%0A%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%22236%22%20height%3D%22236%22%20rx%3D%2251%22%20fill%3D%22%2346533E%22%2F%3E%0A%3Crect%20x%3D%2210%22%20y%3D%2210%22%20width%3D%22236%22%20height%3D%22222%22%20rx%3D%2251%22%20fill%3D%22%2359616B%22%2F%3E%0A%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%22228%22%20height%3D%22214%22%20rx%3D%2247%22%20fill%3D%22%23192028%22%2F%3E%0A%3Cpolygon%20points%3D%2234%2C62%2085%2C62%20128%2C154%20171%2C62%20222%2C62%20153%2C201%20103%2C201%22%20fill%3D%22%23BAF57B%22%2F%3E%0A%3Cpolygon%20points%3D%22128%2C32%20137%2C59%20161%2C69%20137%2C79%20128%2C106%20119%2C79%2095%2C69%20119%2C59%22%20fill%3D%22%23F3FFE6%22%2F%3E%0A%3C%2Fsvg%3E%0A">
+<link rel="stylesheet" href="assets/vs-design-407f9e96.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html#page",
+  "url": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/install.html",
+  "inLanguage": "en",
+  "name": "How to set up WEIKAV VEGA108 on Windows | VEGA Studio",
+  "description": "Get VEGA.Studio.exe from GitHub Releases, connect your WEIKAV VEGA108 by USB or 2.4 GHz and verify your first lighting change on Windows.",
+  "image": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/assets/vs-argb-a5817747.png",
+  "author": {
+    "@type": "Person",
+    "name": "junclj",
+    "url": "https://github.com/junclj"
+  },
+  "headline": "How to set up WEIKAV VEGA108 on Windows | VEGA Studio",
+  "isPartOf": {
+    "@type": "WebSite",
+    "url": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/",
+    "name": "VEGA Studio"
+  },
+  "about": {
+    "@id": "https://junclj.github.io/WEIKAV-VEGA108-Drivers/#software"
+  }
+}
+</script>
+</head>
+<body>
+<header><div class="wrap flex"><a class="brand" href="./" aria-label="VEGA Studio"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" aria-hidden="true">
+
+<rect x="4" y="4" width="248" height="248" rx="57" fill="#10151B"/>
+<rect x="10" y="10" width="236" height="236" rx="51" fill="#46533E"/>
+<rect x="10" y="10" width="236" height="222" rx="51" fill="#59616B"/>
+<rect x="14" y="14" width="228" height="214" rx="47" fill="#192028"/>
+<polygon points="34,62 85,62 128,154 171,62 222,62 153,201 103,201" fill="#BAF57B"/>
+<polygon points="128,32 137,59 161,69 137,79 128,106 119,79 95,69 119,59" fill="#F3FFE6"/>
+</svg>
+ <strong>VEGA <span>Studio</span></strong></a><nav class="switch" aria-label="Language / 语言"><a href="install.html" hreflang="en" aria-label="English" aria-current="page">EN</a><i></i><a href="install-zh.html" hreflang="zh-Hans" aria-label="简体中文">中文</a></nav></div></header>
+<main class="guide">
+<div class="kicker">VEGA Studio &nbsp; / &nbsp; Windows setup</div>
+<h1>Set up your VEGA108 on Windows</h1><p class="intro">Start with the Windows app and a USB cable or 2.4 GHz receiver. Follow the steps below to confirm your first change on the keyboard.</p>
+<div class="reading">
+<aside><strong>On this page</strong><nav><a href="#download"><span>01</span>Download the Windows app</a>
+<a href="#connect"><span>02</span>Connect by USB or 2.4 GHz</a>
+<a href="#read"><span>03</span>Check the connection</a>
+<a href="#lighting"><span>04</span>Save your first lighting change</a>
+<a href="#mapping"><span>05</span>Try a key mapping</a>
+</nav>
+<a href="./" class="doc-back">← VEGA Studio home</a></aside>
+<article><section id="download"><span class="num">01 / 05</span><h2>Download the Windows app</h2>
+<p>Open the <a href="https://github.com/junclj/WEIKAV-VEGA108-Drivers/releases/latest">latest VEGA Studio release</a>. Under <strong>Assets</strong>, choose <code>VEGA.Studio.exe</code>. Save it in a folder you can find again, then open the file. The Windows build includes Python and both VEGA108 keyboard definitions.</p>
+<p>If you see a folder full of <code>.py</code> files, you downloaded a source archive. Return to the release and choose the executable. You can leave the two JSON files in the repository.</p>
+</section>
+<section id="connect"><span class="num">02 / 05</span><h2>Connect by USB or 2.4 GHz</h2>
+<p>Close other keyboard utilities and the WEIKAV web driver. Choose one connection for the first setup.</p>
+<p><strong>USB cable.</strong> Plug a USB data cable into the keyboard and PC. Press <kbd>Fn</kbd> + <kbd>T</kbd> for wired mode. Use this connection for LCD uploads.</p>
+<p><strong>2.4 GHz receiver.</strong> Plug the receiver into your PC and tap <kbd>Fn</kbd> + <kbd>R</kbd> once. Holding the keys for three seconds starts pairing. If both USB and the receiver respond, Studio prefers USB.</p>
+<p>Bluetooth works for typing. Switch to USB or 2.4 GHz to configure the keyboard in Studio.</p>
+</section>
+<section id="read"><span class="num">03 / 05</span><h2>Check the connection</h2>
+<p>Open <strong>Settings</strong>. Studio reads the device preferences and polling rate automatically. Select <strong>Read settings</strong> to refresh them. A successful read confirms that the app can communicate with the keyboard.</p>
+<p>If you used <strong>Disconnect</strong> earlier, resume automatic connection in Settings. If the keyboard still does not respond, follow the <a href="troubleshooting.html#connection">connection checks</a>.</p>
+<figure><a href="assets/vs-settings-c9fd9bf9.png"><img src="assets/vs-settings-c9fd9bf9.png" width="1322" height="942" loading="lazy" alt="The Settings screen. Your firmware version and polling rate may differ."></a><figcaption>The Settings screen. Your firmware version and polling rate may differ.</figcaption></figure></section>
+<section id="lighting"><span class="num">04 / 05</span><h2>Save your first lighting change</h2>
+<p>Open <strong>ARGB lighting</strong> and wait for the current values to appear. Note the original brightness, move the slider one step and click <strong>Apply &amp; save lighting</strong>. Check the keyboard, then reopen the page to verify the saved value.</p>
+<p>To restore the original brightness, move the slider back and save again. Switching pages before saving can discard your edit.</p>
+<figure><a href="assets/vs-argb-a5817747.png"><img src="assets/vs-argb-a5817747.png" width="1322" height="942" loading="lazy" alt="ARGB lighting controls in the Windows app."></a><figcaption>ARGB lighting controls in the Windows app.</figcaption></figure></section>
+<section id="mapping"><span class="num">05 / 05</span><h2>Try a key mapping</h2>
+<p>In <strong>Key mapping</strong>, choose <strong>Standard</strong> for a normal key press or <strong>Fn</strong> for a combination. Record the original assignment first. Select the key, pick an action and review the changes in <strong>Apply layer</strong> before confirming.</p>
+<p>Try the new assignment while the keyboard stays connected. <strong>Undo</strong> can reverse the most recent layer write during that connection. An exported profile saves only part of the configuration.</p>
+</section>
+</article>
+</div>
+<nav class="guide-links"><a href="./">← VEGA Studio home</a><a href="troubleshooting.html">Troubleshooting →</a></nav>
+</main>
+<footer class="docFoot"><div class="wrap flex"><p>Independent Windows software by junclj</p><a href="https://github.com/junclj/WEIKAV-VEGA108-Drivers">GitHub ↗</a></div></footer>
+</body>
+</html>
